@@ -24,8 +24,8 @@ function lpSend(contact){
    or if it can't be reached, the quiz falls back to dogs.json.
    FRONT_DOOR_URL is the partner application form (form_link on the
    Front Door tab). Blank shows Domenica's booking link instead. */
-const PARTNER_API = '';
-const FRONT_DOOR_URL = '';
+const PARTNER_API = 'https://script.google.com/macros/s/AKfycbyGrGPjfFb8TwVBAJ8Symq3b1GY32dKddd0G8L0jXD6cuYEYxmEVpaWbMdChLvl3USV/exec';
+const FRONT_DOOR_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfEaYFqkYR8KvVbPa1oi-jtvcbIKzSeWbFIy5RVc6CQ9ODjhw/viewform';
 const QUIZ_HOME = 'https://legacypawsrescue.github.io/legacy-paws-quiz/';
 const BOOK_30 = 'https://calendar.app.google/24dnRDRVh6yLpADj9';
 
