@@ -246,6 +246,7 @@ function result(){
         <p><b>Ideal traits:</b> ${A.traits}</p>
         <p><b>Best fit:</b> ${A.fit}</p>
       </div>
+      ${rainbowBlock(top,'dog',esc(S.dog.name))}
       ${close?`<div class="runner"><b>Close call.</b> ${esc(S.dog.name)} also scored high as <b>${B.name}</b>: ${B.scene} Keep both in mind when you write their profile.</div>`:''}
       <div class="gates"><b>Who will see ${esc(S.dog.name)} in the matching quiz</b><ul style="margin-top:6px;">${gateLines}</ul></div>
       <div class="err" id="serr">Something went wrong. Please try again.</div>

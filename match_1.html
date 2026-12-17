@@ -229,6 +229,7 @@ function archetypeBlock(top, second, noMatch){
     <div style="font-size:18px;font-weight:700;color:var(--navy);margin:2px 0 4px;">${A.name}</div>
     <p style="font-style:italic;margin-bottom:6px;">${A.scene}</p>
     <p>${A.fit}</p>
+    <div style="margin-top:12px;">${rainbowBlock(top,'person')}</div>
     <p style="margin-top:8px;color:var(--muted);">A close second for you: <b>${B.name}</b>. ${B.scene}</p>
     ${noMatch?`<p style="margin-top:8px;">Wherever you end up meeting dogs, here or anywhere else, this is what to look for. Ask how the dog acts day to day, not just how they look.</p>`:''}
   </div>`);
@@ -283,7 +284,7 @@ function dogCard(d, adopted){
   const card = el(`<div class="match"${adopted?' style="border-left-color:var(--teal);background:#f2fafb;"':''}>
     ${d.photo?`<img class="dogpic" src="${esc(d.photo)}" alt="${esc(d.name)}">`:''}
     <h4>${esc(d.emoji||'🐶')} ${esc(d.name)}${adopted?' <span style="font-size:12px;color:var(--teal);font-weight:700;">ADOPTED</span>':''}</h4>
-    ${arch&&!adopted?`<div class="rescue-tag" style="background:#e8f7f8;">${arch.name}</div> `:''}${showRescue&&!adopted?`<div class="rescue-tag">Cared for by ${esc(r.name)}</div>`:''}
+    ${arch&&!adopted?`<div class="rescue-tag" style="background:#e8f7f8;">${RAINBOW[d.archetype]?`<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${RAINBOW[d.archetype].hex};border:1px solid #1E0E0E;vertical-align:-1px;margin-right:5px;"></span>${RAINBOW[d.archetype].color} collar · `:''}${arch.name}</div> `:''}${showRescue&&!adopted?`<div class="rescue-tag">Cared for by ${esc(r.name)}</div>`:''}
     ${!adopted&&d.strong?`<div class="why" style="color:var(--teal);">A strong fit for the life you described</div>`:''}
     ${!adopted&&why?`<div class="why">Why you: ${esc(why)}</div>`:''}
     <p>${esc(d.story)}</p>

@@ -69,3 +69,57 @@ const ARCHETYPES = {
   }
 };
 const ARCHETYPE_KEYS = Object.keys(ARCHETYPES);
+
+/* ============================================================
+   RAINBOW MATCH COLORS
+   Each archetype has one color. People wear it as a leash, dogs
+   wear it as a collar. Same color = a likely match. Draft: the
+   colors and symbols match the printable Rainbow Match chart.
+   ============================================================ */
+const RAINBOW = {
+  'backyard-romper':       { color:'Orange', hex:'#E06B10', text:'#FFFFFF', sym:'ball' },
+  'family-glue':           { color:'Red',    hex:'#D32F2F', text:'#FFFFFF', sym:'house' },
+  'porch-sitter':          { color:'Yellow', hex:'#F5C230', text:'#1E0E0E', sym:'sun' },
+  'trail-buddy':           { color:'Gray',   hex:'#6B6B6B', text:'#FFFFFF', sym:'mountain' },
+  'one-person-dog':        { color:'Black',  hex:'#141414', text:'#FFFFFF', sym:'one' },
+  'shadow':                { color:'Blue',   hex:'#1E6FD6', text:'#FFFFFF', sym:'paws' },
+  'lap-anchor':            { color:'Purple', hex:'#8A3FB3', text:'#FFFFFF', sym:'anchor' },
+  'slow-trust-sweetheart': { color:'Pink',   hex:'#E0559A', text:'#FFFFFF', sym:'heart' }
+};
+const RAINBOW_SYMBOLS = {
+  house: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+  ball: '<circle cx="12" cy="12" r="9"/><path d="M3.5 9c5 2 12 2 17 0M3.5 15c5-2 12-2 17 0"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  mountain: '<path d="M2 20l7-13 4 7 3-4 6 10z"/>',
+  paws: '<circle cx="7" cy="15" r="2.2"/><circle cx="5" cy="11" r="1"/><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="11.5" r="1"/><circle cx="16" cy="10" r="2.2"/><circle cx="14" cy="6" r="1"/><circle cx="16.5" cy="5" r="1"/><circle cx="19" cy="6.5" r="1"/>',
+  one: '<path d="M9 7l4-3v16M9 20h8"/>',
+  anchor: '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 13a7 7 0 0 0 14 0M8 10h8"/>',
+  heart: '<path d="M12 20s-7-4.4-9-8.6A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 9 4.9C19 15.6 12 20 12 20z"/>'
+};
+function rainbowSymbol(key, size, stroke){
+  const c = RAINBOW[key]; if(!c) return '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke||c.text}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RAINBOW_SYMBOLS[c.sym]}</svg>`;
+}
+/* who: 'person' (Fit Check result) or 'dog' (dog archetype result). dogName only for 'dog'. */
+function rainbowBlock(key, who, dogName){
+  const c = RAINBOW[key], A = ARCHETYPES[key]; if(!c || !A) return '';
+  const col = c.color.toLowerCase();
+  const head = who==='dog' ? `${dogName}'s collar color` : 'Your leash color';
+  const lines = who==='dog'
+    ? `<p><b>${dogName} wears a ${col} collar.</b> People whose quiz says ${A.name} wear a ${col} leash, so a ${col} leash and a ${col} collar together mean a likely match.</p>
+       <p><b>Collar tags:</b> add a bone-shaped tag for anything ${dogName} can't live with. The picture is crossed out (no little kids, no other dogs, no cats, no small animals, experienced home only).</p>`
+    : `<p><b>Look for dogs wearing a ${col} collar.</b> Your ${col} leash plus their ${col} collar means you're likely a match.</p>
+       <p><b>Your leash tags:</b> round tags show what's in your home (little kids, dogs, cats, small animals, or new to dogs).</p>
+       <p><b>Their collar tags:</b> bone-shaped tags with a crossed-out picture show what that dog can't live with.</p>`;
+  return `<div class="rainbow" style="border:2px solid ${c.hex};border-radius:14px;overflow:hidden;margin:0 0 14px;background:#fff;">
+    <div style="background:${c.hex};color:${c.text};display:flex;align-items:center;gap:12px;padding:12px 16px;">
+      ${rainbowSymbol(key, 34)}
+      <div><div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;">${head}</div>
+      <div style="font-size:22px;font-weight:800;line-height:1.1;">${c.color.toUpperCase()}</div></div>
+    </div>
+    <div style="padding:12px 16px;font-size:14px;line-height:1.5;">
+      ${lines}
+      <p style="margin-top:6px;background:#4D1311;color:#FFF2ED;border-radius:8px;padding:8px 10px;"><b>Same picture on a leash tag and a collar tag? No intro.</b> It's not a match, no matter the colors. Unknown counts as no.</p>
+    </div>
+  </div>`;
+}
