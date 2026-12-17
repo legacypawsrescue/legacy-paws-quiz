@@ -23,13 +23,17 @@
    LEGACY PAWS: MATCH QUIZ
 
    Links you can share:
-     match.html                       every rescue's dogs
-     match.html?rescue=legacy-paws    only one rescue's dogs
+     match.html                       every approved rescue's dogs
+     match.html?rescue=animalcity     every approved rescue's dogs, with
+                                      that rescue's dogs first and its
+                                      name at the top
 
-   Dogs live in dogs.json. A dog only ever shows up if its rescue is
-   listed there with "approved": true. Partners can't add dogs
-   themselves; they submit through dog-archetype.html and Legacy Paws
-   reviews and adds them.
+   Dogs come from the FIT CHECK tab in the Animal Database, through
+   PARTNER_API in shared.js. Until that link is filled in (or if it
+   can't be reached) they come from dogs.json. A dog only shows up if
+   its rescue is approved. Partners are approved by Legacy Paws in the
+   Partner Rescues tab of the Helper sheet, and only approved partners
+   can add dogs. See PARTNERS.md.
    ============================================================ */
 
 const HOME_RESCUE = 'legacy-paws';
@@ -43,12 +47,12 @@ let RESCUES = {}, DOGS = [];
 
 function approved(id){ return !!(RESCUES[id] && RESCUES[id].approved===true); }
 function rescueOf(d){ return RESCUES[d.rescue]; }
-function inScope(d){ return approved(d.rescue) && (!SCOPE || d.rescue===SCOPE); }
+function inScope(d){ return approved(d.rescue); }
+function ownFirst(x,y){ return SCOPE ? (y.rescue===SCOPE)-(x.rescue===SCOPE) : 0; }
 function keep(extra){ const p=new URLSearchParams(); if(SCOPE) p.set('rescue',SCOPE); Object.entries(extra||{}).forEach(([k,v])=>p.set(k,v)); const s=p.toString(); return s?'?'+s:''; }
 
 /* ---------------- LOAD DOGS ---------------- */
-fetch('dogs.json',{cache:'no-store'})
-  .then(r=>{ if(!r.ok) throw new Error(); return r.json(); })
+lpLoadDogs()
   .then(data=>{
     RESCUES = data.rescues||{};
     DOGS = (data.dogs||[]).map(d=>Object.assign({not_with:[],status:'available'},d));
@@ -278,7 +282,7 @@ function lookElsewhereBlock(top, a){
 
 function dogCard(d, adopted){
   const r=rescueOf(d);
-  const showRescue = !SCOPE && d.rescue!==HOME_RESCUE;
+  const showRescue = d.rescue!==(SCOPE||HOME_RESCUE);
   const arch = ARCHETYPES[d.archetype];
   const why = d.why || (arch ? arch.fit : '');
   const card = el(`<div class="match"${adopted?' style="border-left-color:var(--teal);background:#f2fafb;"':''}>
@@ -384,8 +388,8 @@ function matchDogs(){
   const passing=DOGS.filter(dogPasses)
     .map(d=>Object.assign({}, d, {fit: d.archetype in pScores ? pScores[d.archetype] : -99,
                                   strong: d.archetype===topArch || d.archetype===secondArch}))
-    .sort((x,y)=>y.fit-x.fit);
-  const adopted=DOGS.filter(d=>d.status==='adopted' && inScope(d));
+    .sort((x,y)=>ownFirst(x,y) || y.fit-x.fit);
+  const adopted=DOGS.filter(d=>d.status==='adopted' && inScope(d)).sort(ownFirst);
   STATE.result={type:STATE.path, dogs:passing.map(d=>d.id)};
   INTERESTED=[];
 

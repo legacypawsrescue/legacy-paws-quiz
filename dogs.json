@@ -1,5 +1,5 @@
 {
-  "_how_to_edit": "Only Legacy Paws edits this file. A rescue's dogs show up only when that rescue has \"approved\": true. Partner dogs come in through dog-archetype.html, get reviewed, then get added here. See PARTNERS.md.",
+  "_how_to_edit": "Backup only. Once PARTNER_API in shared.js is filled in, every dog comes from the FIT CHECK tab in the Animal Database instead, and this file is only used if that can't be reached. See PARTNERS.md.",
   "rescues": {
     "legacy-paws": {
       "name": "Legacy Paws Rescue",

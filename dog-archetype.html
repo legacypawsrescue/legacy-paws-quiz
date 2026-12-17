@@ -48,16 +48,28 @@
 <script>
 /* ============================================================
    LEGACY PAWS: DOG ARCHETYPE ASSESSMENT
-   For staff, fosters, and APPROVED partner rescues only.
-   Nothing here publishes a dog. It sends a profile to Legacy Paws
-   (path: 'dog-profile' in QuizLeads) for review. A dog only goes
-   live in the matching quiz once Legacy Paws adds it to dogs.json
-   under a rescue marked "approved": true.
+   For the Legacy Paws team and APPROVED partner rescues.
+
+   Partner link (from the kit email when Legacy Paws approves them):
+     dog-archetype.html?rescue=RESCUE-ID&key=PARTNER-CODE
+   With a working key, a finished dog goes straight into the FIT CHECK
+   tab of the Animal Database and is live in the quiz. The same page
+   lists their dogs so they can mark one adopted or take it down.
+   The key only works while the rescue is ticked "Fit Check approved"
+   in the Partner Rescues tab, so an unapproved rescue can't add dogs.
+
+   Without a key, finishing it only sends the profile to Legacy Paws
+   for review (path 'dog-profile' in QuizLeads). Nothing goes live.
    ============================================================ */
 const app = document.getElementById('app');
 const go = makeGo(app);
 const params = new URLSearchParams(location.search);
 let S = { about:{}, scores:{}, picks:{}, gates:{}, dog:{} };
+const RID = (params.get('rescue')||'').trim().toLowerCase();
+const KEY = (params.get('key')||'').trim();
+const PARTNER = !!(PARTNER_API && RID && KEY);   // a partner (or our team) adding dogs directly
+let PARTNER_NAME = '';
+const STATUS_LABEL = { available:'Available', adopted:'Adopted', resident:'Resident' };
 
 /* ---------- Part A: the nine archetype questions ---------- */
 const AQ = [
@@ -115,24 +127,66 @@ const GQ = [
 /* ---------- Intro ---------- */
 function intro(){
   go(()=>{
+    const note = PARTNER
+      ? `<p class="lead" style="font-size:14px;color:var(--muted);" id="pnote">Checking your partner link...</p>`
+      : `<p class="lead" style="font-size:14px;color:var(--muted);">This tool is for the Legacy Paws team and our approved partner rescues. Finishing it sends the dog's profile to Legacy Paws for review. Nothing goes live in the matching quiz until we've added it.</p>`;
     app.appendChild(el(`<div>
       <h2>Let's find out who this dog really is.</h2>
       <p class="lead">Answer based on how this dog actually acts. Not how you wish they acted, and not their breed. Just what you've seen. It takes about five minutes.</p>
-      <p class="lead" style="font-size:14px;color:var(--muted);">This tool is for the Legacy Paws team and our approved partner rescues. Finishing it sends the dog's profile to Legacy Paws for review. Nothing goes live in the matching quiz until we've added it.</p>
+      ${note}
       <div class="err" id="err">Please fill in your rescue name and a valid email.</div>
-      <div class="field"><label>Your rescue</label><input id="a-rescue" value="${esc(params.get('rescue')||'')}" placeholder="Rescue name"></div>
+      <div class="field" id="rescue-field"><label>Your rescue</label><input id="a-rescue" value="${esc(params.get('rescue')||'')}" placeholder="Rescue name"></div>
       <div class="field"><label>Your name</label><input id="a-name" placeholder="First and last name"></div>
       <div class="field"><label>Your email</label><input id="a-email" type="email" placeholder="you@yourrescue.org"></div>
       <button class="btn full" id="go">Start the assessment</button>
+      <div id="mine"></div>
     </div>`));
+    if(PARTNER) loadMine();
     document.getElementById('go').onclick=()=>{
-      const rescue=document.getElementById('a-rescue').value.trim();
+      const rescue=PARTNER_NAME || document.getElementById('a-rescue').value.trim();
       const email=document.getElementById('a-email').value.trim();
       if(!rescue || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ document.getElementById('err').style.display='block'; return; }
       S.about={ rescue, rescueId: params.get('rescue')||'', name:document.getElementById('a-name').value.trim(), email };
       S.scores={}; ARCHETYPE_KEYS.forEach(k=>S.scores[k]=0); S.picks={};
       askA(0);
     };
+  });
+}
+
+/* ---------- A partner's own dogs: mark adopted or take down ---------- */
+function loadMine(){
+  lpApi({ action:'mine', rescue:RID, key:KEY }).then(d=>{
+    const pnote=document.getElementById('pnote');
+    if(!d || !d.ok){
+      if(pnote) pnote.innerHTML="This partner link isn't active right now. If you think that's a mistake, reach out to Legacy Paws. You can still finish the assessment, and it'll come to us for review.";
+      return;
+    }
+    PARTNER_NAME=d.rescue_name||'';
+    document.getElementById('rescue-field').style.display='none';
+    if(pnote) pnote.innerHTML=`You're adding dogs for <b>${esc(PARTNER_NAME)}</b>. When you finish, the dog goes live in the Fit Check right away. Keep this link within your team. It's your key.`;
+    const box=document.getElementById('mine'); if(!box) return;
+    const dogs=d.dogs||[];
+    if(!dogs.length){ box.innerHTML=''; return; }
+    box.innerHTML=`<h3 style="margin-top:22px;">Your dogs in the Fit Check</h3>`+dogs.map(x=>`
+      <div class="gate-row" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;">
+        <div class="q">${esc(x.name)} <span style="font-weight:400;color:var(--muted);font-size:13px;">${esc(STATUS_LABEL[x.status]||x.status)}${x.archetype&&ARCHETYPES[x.archetype]?' · '+ARCHETYPES[x.archetype].name:''}</span></div>
+        <div class="seg">
+          ${x.status!=='adopted'?`<button data-id="${esc(x.id)}" data-s="adopted">Mark adopted</button>`:`<button data-id="${esc(x.id)}" data-s="available">Back to available</button>`}
+          <button data-id="${esc(x.id)}" data-s="removed">Take down</button>
+        </div>
+      </div>`).join('');
+    box.querySelectorAll('button[data-s]').forEach(b=>{
+      b.onclick=()=>{
+        if(b.dataset.s==='removed' && !confirm('Take this dog out of the Fit Check?')) return;
+        b.disabled=true; b.textContent='Saving...';
+        lpApi({ action:'status', rescue:RID, key:KEY, dog_id:b.dataset.id, status:b.dataset.s })
+          .then(r=>{ if(!r||!r.ok) throw new Error(); loadMine(); })
+          .catch(()=>{ b.disabled=false; b.textContent='Try again'; });
+      };
+    });
+  }).catch(()=>{
+    const pnote=document.getElementById('pnote');
+    if(pnote) pnote.textContent="We couldn't check your partner link just now. Refresh the page in a minute.";
   });
 }
 
@@ -250,15 +304,24 @@ function result(){
       ${close?`<div class="runner"><b>Close call.</b> ${esc(S.dog.name)} also scored high as <b>${B.name}</b>: ${B.scene} Keep both in mind when you write their profile.</div>`:''}
       <div class="gates"><b>Who will see ${esc(S.dog.name)} in the matching quiz</b><ul style="margin-top:6px;">${gateLines}</ul></div>
       <div class="err" id="serr">Something went wrong. Please try again.</div>
-      <button class="btn full navy" id="send">Send ${esc(S.dog.name)}'s profile to Legacy Paws</button>
-      <p class="privacy" style="margin-top:8px;">We review every dog before it goes live, and we'll reach out if we have questions.</p>
+      <button class="btn full navy" id="send">${PARTNER_NAME?`Put ${esc(S.dog.name)} in the Fit Check`:`Send ${esc(S.dog.name)}'s profile to Legacy Paws`}</button>
+      <p class="privacy" style="margin-top:8px;">${PARTNER_NAME?`${esc(S.dog.name)} goes live right away. Assessing a dog with the same name again updates their profile.`:`We review every dog before it goes live, and we'll reach out if we have questions.`}</p>
       <div id="sent"></div>
       <button class="btn ghost restart" id="again">Assess another dog</button>
-      <details class="team"><summary>For the Legacy Paws team: ready-to-paste entry for dogs.json</summary><pre>${esc(JSON.stringify(profile,null,2))}</pre></details>
+      ${PARTNER_API?'':`<details class="team"><summary>For the Legacy Paws team: ready-to-paste entry for dogs.json</summary><pre>${esc(JSON.stringify(profile,null,2))}</pre></details>`}
     </div>`));
     document.getElementById('again').onclick=()=>{ S.scores={}; ARCHETYPE_KEYS.forEach(k=>S.scores[k]=0); S.picks={}; askA(0); };
     document.getElementById('send').onclick=()=>{
       const btn=document.getElementById('send'); btn.textContent='Sending...'; btn.disabled=true;
+      if(PARTNER_NAME){
+        lpApi({ action:'dog', rescue:RID, key:KEY, by:(S.about.name+' '+S.about.email).trim(), dog:profile })
+          .then(r=>{
+            if(!r||!r.ok) throw new Error(r&&r.error||'');
+            btn.remove();
+            document.getElementById('sent').innerHTML=`<div class="ok">${esc(S.dog.name)} is live in the Fit Check. Thank you for taking the time to really know ${esc(S.dog.name)}. 🐾</div>`;
+          }).catch(()=>{ btn.textContent='Try again'; btn.disabled=false; document.getElementById('serr').style.display='block'; });
+        return;
+      }
       const contact={
         email:S.about.email, name:S.about.name, path:'dog-profile',
         tags:['dog-profile','needs-review','rescue:'+profile.rescue,'archetype:'+top],

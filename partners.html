@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Partner Rescues | The Fit Check | Legacy Paws</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&family=Playpen+Sans:wght@500;700&family=Send+Flowers&display=swap" rel="stylesheet">
+<style>
+  :root{ --clay:#4D1311; --orange:#E06B31; --dawn:#FBBDA1; --timber:#1E0E0E; --cloud:#FFF2ED; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:Arimo,Arial,sans-serif;background:var(--cloud);color:var(--timber);line-height:1.6;padding:20px;}
+  .wrap{max-width:680px;margin:0 auto;}
+  h1,h2,h3{font-family:'Playpen Sans',Arimo,sans-serif;color:var(--clay);line-height:1.25;}
+  h1{font-size:32px;margin:10px 0 6px;}
+  h1 .script{font-family:'Send Flowers',cursive;color:var(--orange);font-size:46px;font-weight:400;}
+  h2{font-size:22px;margin-bottom:10px;}
+  .kicker{font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--orange);}
+  .hero{text-align:center;padding:26px 8px 18px;}
+  .hero p{font-size:16px;max-width:540px;margin:0 auto;}
+  .card{background:#fff;border:1px solid var(--dawn);border-radius:18px;padding:22px;margin-bottom:16px;}
+  ul.gets{list-style:none;}
+  ul.gets li{padding:8px 0 8px 30px;position:relative;border-bottom:1px dashed var(--dawn);}
+  ul.gets li:last-child{border-bottom:0;}
+  ul.gets li:before{content:'';position:absolute;left:4px;top:15px;width:12px;height:12px;border-radius:50%;background:var(--orange);}
+  ol.steps{margin-left:20px;} ol.steps li{margin-bottom:8px;}
+  .btn{display:inline-block;background:var(--clay);color:var(--cloud);border:0;border-radius:99px;padding:13px 28px;
+    font-family:'Playpen Sans',Arimo,sans-serif;font-size:16px;cursor:pointer;text-decoration:none;}
+  .btn:hover{background:var(--timber);}
+  .btn.small{padding:8px 16px;font-size:13px;}
+  .center{text-align:center;}
+  label{display:block;font-weight:700;font-size:14px;color:var(--clay);margin:12px 0 4px;}
+  input,textarea{width:100%;border:1.5px solid var(--dawn);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:14px;background:#fff;}
+  textarea{min-height:86px;font-family:Menlo,Consolas,monospace;font-size:12px;}
+  .hint{font-size:13px;color:#6b4a45;margin-top:4px;}
+  .note{font-size:13px;color:#6b4a45;}
+  footer{text-align:center;font-size:12px;color:#6b4a45;padding:20px 0 30px;position:relative;}
+  .aldo{position:absolute;right:6px;bottom:8px;width:22px;opacity:.35;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="kicker">For partner rescues</div>
+    <h1>Bring the Fit Check <span class="script">home</span></h1>
+    <p>The Fit Check is our honest matching quiz. People tell us about their home and their life, and they only see the dogs who would actually be safe and happy there. Your dogs can be in it too.</p>
+  </div>
+
+  <div class="card">
+    <h2>What partners get</h2>
+    <ul class="gets">
+      <li>Your adoptable dogs in front of people who already answered the safety questions about kids, other dogs, cats and experience.</li>
+      <li>Your own Fit Check link. People who come in through it see your dogs first, with your rescue's name at the top, then every other partner's dogs.</li>
+      <li>The quiz on your own website. Paste one piece of code and it shows up right on your page.</li>
+      <li>Adding a dog takes about five minutes, and they go live the moment you finish. Mark them adopted from the same page.</li>
+      <li>Applications come through Legacy Paws first, so the people we bring you are already screened and interested.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>Apply. It takes about five minutes. We look up your tax ID on the public nonprofit list and ask how you get to know your dogs, where they come from and how you place them.</li>
+      <li>We talk. Thirty minutes, so we can get to know each other.</li>
+      <li>We approve you, and your partner kit lands in your inbox: your Fit Check link, your website code and your private link for adding dogs.</li>
+      <li>You add your dogs. That's it.</li>
+    </ol>
+    <p class="note" style="margin-top:10px;">We only partner with rescues. No breeders, no puppy brokers, no auctions, no dogs sold for profit.</p>
+    <p class="center" style="margin-top:16px;"><a class="btn" id="apply" href="#" target="_top">Apply to partner</a></p>
+  </div>
+
+  <div class="card">
+    <h2>Already a partner? Get your website code</h2>
+    <p>Your Fit Check ID is in your partner kit email. It looks like <b>animalcity</b>.</p>
+    <label for="rid">Your Fit Check ID</label>
+    <input id="rid" placeholder="your-rescue" autocomplete="off">
+    <div id="out" style="display:none;">
+      <label>Put the quiz on your website</label>
+      <textarea id="embed" readonly></textarea>
+      <div class="hint">On Wix, Squarespace or WordPress, add an "Embed code" or "Custom HTML" block and paste this in.</div>
+      <p style="margin-top:8px;"><button class="btn small" data-copy="embed">Copy the code</button></p>
+      <label>Or just share your link</label>
+      <input id="link" readonly>
+      <p style="margin-top:8px;"><button class="btn small" data-copy="link">Copy the link</button> <a class="btn small" id="try" href="#" target="_blank" rel="noopener">See it</a></p>
+    </div>
+  </div>
+
+  <footer>Legacy Paws Rescue is a disabled veteran-owned 501(c)(3).<br>Saving dogs. Changing people. Making rescue less necessary.
+    <img class="aldo" src="img/aldo.png" alt=""></footer>
+</div>
+
+<script src="shared.js"></script>
+<script>
+  const apply=document.getElementById('apply');
+  if(FRONT_DOOR_URL){ apply.href=FRONT_DOOR_URL; }
+  else { apply.href=BOOK_30; apply.textContent='Talk with Domenica first'; }
+
+  const rid=document.getElementById('rid');
+  const pre=new URLSearchParams(location.search).get('rescue'); if(pre) rid.value=pre;
+  function paint(){
+    const id=rid.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g,'');
+    document.getElementById('out').style.display=id?'block':'none';
+    if(!id) return;
+    const link=QUIZ_HOME+'match.html?rescue='+encodeURIComponent(id);
+    document.getElementById('embed').value=fitCheckEmbed(id);
+    document.getElementById('link').value=link;
+    document.getElementById('try').href=link;
+  }
+  rid.addEventListener('input',paint); paint();
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
+    const f=document.getElementById(b.dataset.copy); f.select();
+    (navigator.clipboard?navigator.clipboard.writeText(f.value):Promise.reject()).catch(()=>document.execCommand('copy'));
+    const t=b.textContent; b.textContent='Copied'; setTimeout(()=>b.textContent=t,1500);
+  });
+</script>
+</body></html>

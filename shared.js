@@ -16,6 +16,36 @@ function lpSend(contact){
   });
 }
 
+/* ---------- FIT CHECK DOGS AND PARTNERS ----------
+   PARTNER_API is the web app link for the Legacy Paws Front Door script
+   (Helper sheet > Extensions > Apps Script > Deploy). Once it's filled in,
+   every dog comes from the FIT CHECK tab in the Animal Database: our dogs
+   and every approved partner rescue's dogs, in one place. While it's blank,
+   or if it can't be reached, the quiz falls back to dogs.json.
+   FRONT_DOOR_URL is the partner application form (form_link on the
+   Front Door tab). Blank shows Domenica's booking link instead. */
+const PARTNER_API = '';
+const FRONT_DOOR_URL = '';
+const QUIZ_HOME = 'https://legacypawsrescue.github.io/legacy-paws-quiz/';
+const BOOK_30 = 'https://calendar.app.google/24dnRDRVh6yLpADj9';
+
+function lpApi(body){
+  // text/plain keeps the browser from asking Google for permission first.
+  return fetch(PARTNER_API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .then(r=>{ if(!r.ok) throw new Error('bad response'); return r.json(); });
+}
+function lpLoadDogs(){
+  const local = ()=>fetch('dogs.json',{cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error(); return r.json(); });
+  if(!PARTNER_API) return local();
+  return lpApi({ action:'list' })
+    .then(d=>{ if(!d || !d.ok || !d.rescues) throw new Error(); return { rescues:d.rescues, dogs:d.dogs||[] }; })
+    .catch(local);
+}
+function fitCheckEmbed(id){
+  return '<iframe src="'+QUIZ_HOME+'match.html?rescue='+encodeURIComponent(id)+'" title="Find your dog with the Fit Check" '
+    + 'style="width:100%;max-width:720px;height:1150px;border:0;border-radius:16px;" loading="lazy"></iframe>';
+}
+
 /* ---------- FREE DOG PARENT CHEAT SHEET ----------
    Anyone who subscribes gets this link on the spot, and their lead is
    tagged 'cheatsheet' + 'newsletter' with sendCheatSheet:true so the

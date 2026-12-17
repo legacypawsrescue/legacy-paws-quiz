@@ -2,18 +2,22 @@
 
 The Fit Check is an honest matching quiz. People answer questions about their home and their life, and they only see the dogs who would actually be safe and happy there, with the best fit for their life first.
 
-**Partnership is by invitation.** We bring in rescues who share how we work: taking the time to learn who a dog really is, placing dogs on purpose, and telling the truth about the hard parts. No one can add dogs to the quiz on their own. Every partner is approved by Legacy Paws, and every dog is reviewed before it goes live.
+Partner rescues can be in it too. Their adoptable dogs show up in everyone's results, they get their own link, and they can put the quiz on their own website.
 
-## How a dog gets into the quiz
+## One system, start to finish
 
-1. **We approve the rescue.** Legacy Paws adds the rescue to `dogs.json` with `"approved": true`. Until then, none of that rescue's dogs can show up anywhere, even if they're in the file.
-2. **The partner assesses each dog** with the Dog Archetype Assessment:
-   `https://legacypawsrescue.github.io/legacy-paws-quiz/dog-archetype.html?rescue=RESCUE-ID`
-   It takes about five minutes. They answer nine questions about how the dog actually acts, the safety questions (kids, other dogs, cats, small animals, experienced handler), and the dog's story. They see the dog's archetype, then send the profile to us.
-3. **We review it.** The profile lands in QuizLeads tagged `dog-profile` and `needs-review`. The result screen also has a ready-to-paste entry for `dogs.json` under "For the Legacy Paws team."
-4. **We add it.** Paste the entry into `dogs.json`. The dog appears in the quiz.
+Everything runs from the Legacy Paws Front Door script (Helper sheet > Extensions > Apps Script > FrontDoor) and the dogs live in one place: the **FIT CHECK** tab of the Animal Database, ours and every partner's.
 
-To pause a partner, change their `"approved"` to `false`. All their dogs disappear from the quiz right away, without deleting anything.
+1. **A rescue applies.** They fill out the Front Door form and pick "Partner with us as a rescue or nonprofit." Besides their tax ID, they answer how they get to know a dog, where their dogs come from, whether dogs are vetted, spayed and neutered before adoption, how they choose adopters and whether dogs come back to them. They agree that every dog they add is really available, described honestly, and never from a breeder, puppy broker or auction.
+2. **The script screens them.** It checks the tax ID on the public nonprofit list, and scores them like everyone else. Breeders, auctions, puppy brokers, or no vetting before adoption is a red flag and holds them for a person. First come, first served placement, no take-backs, or puppy-selling words ("reserve your puppy," "deposit," "AKC") turn it Yellow. They land in the Applications tab and in the **Partner Rescues** tab as Applied.
+3. **We talk.** The Green welcome sends them Domenica's 30 minute booking link.
+4. **Domenica approves them** by ticking **Fit Check approved** on their row in Partner Rescues. The script gives them a Fit Check ID and a private partner code, and emails their kit (the `partner_kit` wording on the Front Door tab): their link for adding dogs, their own Fit Check link and the code for their website. If the Email column is blank, Domenica's Desk gets a note instead.
+5. **They add their dogs** with the Dog Archetype Assessment, using the private link from their kit. The dog goes live right away and Domenica's Desk gets a line in Chat. On the same page they can mark a dog adopted or take it down.
+6. **To pause a partner,** untick Fit Check approved. Their dogs disappear from the Fit Check right away and their link stops working. Nothing is deleted. Tick it again and everything comes back.
+
+An unapproved rescue can't add dogs. The assessment only puts a dog in the quiz when the rescue's ID and partner code match a row that is ticked Fit Check approved. Without that, finishing the assessment only sends the profile to us for review.
+
+Our own dogs go in the same way. `team_add_dog_link` on the Front Door tab is our link for adding Legacy Paws dogs. To take any dog down by hand, untick Live on its row in the FIT CHECK tab. Memorial dogs never go in that tab.
 
 ## The eight archetypes
 
@@ -35,36 +39,36 @@ The safety answers decide **who sees** a dog. The archetype decides **how well t
 | What it is | Link |
 |---|---|
 | Front door (find a match, help with my dog, free cheat sheet) | `https://legacypawsrescue.github.io/legacy-paws-quiz/` |
-| Matching quiz, every approved partner's dogs | `.../match.html` |
-| Matching quiz, one partner's dogs only | `.../match.html?rescue=RESCUE-ID` |
+| Fit Check, every approved rescue's dogs | `.../match.html` |
+| A partner's own Fit Check link | `.../match.html?rescue=RESCUE-ID` |
+| Partner page (what partners get, apply, website code) | `.../partners.html` |
 | Help with my dog | `.../help.html` |
-| Dog Archetype Assessment (staff and approved partners) | `.../dog-archetype.html?rescue=RESCUE-ID` |
+| Add dogs (partner's private link, from their kit) | `.../dog-archetype.html?rescue=RESCUE-ID&key=PARTNER-CODE` |
 
-A partner shares their own matching link (for example `match.html?rescue=animalcity`). People who come in through it see only that rescue's dogs and see the rescue's name at the top.
+People who come in through a partner's link (for example `match.html?rescue=animalcity`) see every approved rescue's dogs, with that partner's dogs first and the partner's name at the top. Dogs from other rescues say who cares for them.
+
+**On a partner's website.** Their kit has a code like this, and `partners.html` makes it for any ID:
+
+```html
+<iframe src="https://legacypawsrescue.github.io/legacy-paws-quiz/match.html?rescue=animalcity" title="Find your dog with the Fit Check" style="width:100%;max-width:720px;height:1150px;border:0;border-radius:16px;" loading="lazy"></iframe>
+```
+
+On Wix, Squarespace or WordPress it goes in an "Embed code" or "Custom HTML" block.
 
 **Every application goes through Legacy Paws.** People choose adopt or foster at the start of the quiz. At the end they're sent to Legacy Paws' foster-to-adopt application (adopt) or foster application (foster), even if no dog matches yet. If a partner's dog caught their eye, they tap "I'm interested in [dog]" and mention that dog on the application. Legacy Paws gets to know them first, then makes the match together with the partner caring for that dog, so partners receive screened, interested people rather than cold applications.
 
-## Adding an approved rescue (Legacy Paws only)
+## Turning it on (once)
 
-Under `"rescues"` in `dogs.json`. The key (like `"animalcity"`) becomes their link id: lowercase, no spaces.
+1. Paste the updated Front Door script into the FrontDoor file and run `fdSetupAll`. It adds the Fit Check columns to Partner Rescues, makes the FIT CHECK tab in the Animal Database with our dogs already in it, and fills in `team_add_dog_link`.
+2. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the web app link.
+3. Put that link in `PARTNER_API` in `shared.js`, and the form link in `FRONT_DOOR_URL`. From then on every dog comes from the FIT CHECK tab and `dogs.json` is only a backup.
 
-```json
-"animalcity": {
-  "name": "AnimalCity",
-  "approved": true,
-  "website": "https://example.org",
-  "logo": "",
-  "email": "hello@example.org",
-  "adopt_url": "https://example.org/adopt"
-}
-```
+## Dog fields (FIT CHECK tab)
 
-Each dog's entry comes from the assessment. Fields, if you ever edit one by hand:
-
-- `status`: `available`, `adopted` (moves into the success stories), or `resident` (never shown for adoption)
-- `archetype`: `shadow`, `lap-anchor`, `porch-sitter`, `trail-buddy`, `backyard-romper`, `slow-trust-sweetheart`, `family-glue`, `one-person-dog`
-- `not_with`: any of `young_kids`, `kids`, `dogs`, `cats`, `small_animals`
-- `experienced_only`: `true` keeps the dog from first-time owners
+- Status: `Available`, `Adopted` (moves into the success stories), `Resident` (never shown for adoption), `Removed`
+- Archetype: `shadow`, `lap-anchor`, `porch-sitter`, `trail-buddy`, `backyard-romper`, `slow-trust-sweetheart`, `family-glue`, `one-person-dog`
+- Not with: any of `young_kids`, `kids`, `dogs`, `cats`, `small_animals`, separated by commas
+- Experienced only: ticked keeps the dog from first-time owners
 
 ## Where the leads go
 
@@ -72,4 +76,4 @@ Every finished quiz lands in the Legacy Paws QuizLeads collection with whether t
 
 ## Is the assessment page private?
 
-It isn't linked from anywhere public and asks search engines not to list it, but anyone with the link could open it. That's okay, because finishing it only *sends a profile to us for review*. It can't put a dog in the quiz. Only Legacy Paws can do that.
+It isn't linked from anywhere public and asks search engines not to list it. Without a partner code, finishing it only sends a profile to us for review. With one, it only works while that rescue is ticked Fit Check approved, so treat the kit link like a key and keep it within the partner's team. If a link ever gets out, clear the Partner code on their row and untick and tick Fit Check approved. They get a new code (the kit only goes out once, so send them the new link from the row).
