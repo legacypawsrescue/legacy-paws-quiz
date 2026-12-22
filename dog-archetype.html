@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>Dog Archetype Assessment | Legacy Paws</title>
+<title>Add an Animal to the Fit Check | Legacy Paws</title>
 <link rel="stylesheet" href="style.css">
 <style>
   .field{margin-bottom:12px;}
@@ -37,7 +37,7 @@
 <div class="wrap">
   <div class="brand">
     <div class="paw">🐾</div>
-    <h1>What's This Dog's Archetype?</h1>
+    <h1>Who Is This Animal, Really?</h1>
     <p>For the Legacy Paws team and approved partner rescues.</p>
   </div>
   <div class="card" id="app"></div>
@@ -58,13 +58,21 @@
    The key only works while the rescue is ticked "Fit Check approved"
    in the Partner Rescues tab, so an unapproved rescue can't add dogs.
 
+   BITES: anyone who answers yes to the bite question never goes live from
+   here. If they were already listed, they come down first. Then they go to
+   Legacy Paws, and a person decides.
+
+   CATS AND OTHER PETS: they skip the archetype questions (those are only
+   for dogs) and are matched on who they can safely live with.
+
    Without a key, finishing it only sends the profile to Legacy Paws
    for review (path 'dog-profile' in QuizLeads). Nothing goes live.
    ============================================================ */
 const app = document.getElementById('app');
 const go = makeGo(app);
 const params = new URLSearchParams(location.search);
-let S = { about:{}, scores:{}, picks:{}, gates:{}, dog:{} };
+let S = { about:{}, scores:{}, picks:{}, gates:{}, dog:{}, species:'dog', bite:'', biteNote:'' };
+const sp = ()=>SPECIES[S.species].word;
 const RID = (params.get('rescue')||'').trim().toLowerCase();
 const KEY = (params.get('key')||'').trim();
 const PARTNER = !!(PARTNER_API && RID && KEY);   // a partner (or our team) adding dogs directly
@@ -129,10 +137,10 @@ function intro(){
   go(()=>{
     const note = PARTNER
       ? `<p class="lead" style="font-size:14px;color:var(--muted);" id="pnote">Checking your partner link...</p>`
-      : `<p class="lead" style="font-size:14px;color:var(--muted);">This tool is for the Legacy Paws team and our approved partner rescues. Finishing it sends the dog's profile to Legacy Paws for review. Nothing goes live in the matching quiz until we've added it.</p>`;
+      : `<p class="lead" style="font-size:14px;color:var(--muted);">This tool is for the Legacy Paws team and our approved partner rescues. Finishing it sends the animal's profile to Legacy Paws for review. Nothing goes live in the matching quiz until we've added it.</p>`;
     app.appendChild(el(`<div>
-      <h2>Let's find out who this dog really is.</h2>
-      <p class="lead">Answer based on how this dog actually acts. Not how you wish they acted, and not their breed. Just what you've seen. It takes about five minutes.</p>
+      <h2>Let's find out who they really are.</h2>
+      <p class="lead">Answer based on how this animal actually acts. Not how you wish they acted, and not their breed. Just what you've seen. It takes about five minutes.</p>
       ${note}
       <div class="err" id="err">Please fill in your rescue name and a valid email.</div>
       <div class="field" id="rescue-field"><label>Your rescue</label><input id="a-rescue" value="${esc(params.get('rescue')||'')}" placeholder="Rescue name"></div>
@@ -148,7 +156,7 @@ function intro(){
       if(!rescue || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ document.getElementById('err').style.display='block'; return; }
       S.about={ rescue, rescueId: params.get('rescue')||'', name:document.getElementById('a-name').value.trim(), email };
       S.scores={}; ARCHETYPE_KEYS.forEach(k=>S.scores[k]=0); S.picks={};
-      askA(0);
+      askSpecies();
     };
   });
 }
@@ -163,11 +171,11 @@ function loadMine(){
     }
     PARTNER_NAME=d.rescue_name||'';
     document.getElementById('rescue-field').style.display='none';
-    if(pnote) pnote.innerHTML=`You're adding dogs for <b>${esc(PARTNER_NAME)}</b>. When you finish, the dog goes live in the Fit Check right away. Keep this link within your team. It's your key.`;
+    if(pnote) pnote.innerHTML=`You're adding animals for <b>${esc(PARTNER_NAME)}</b>. When you finish, they go live in the Fit Check right away, unless they've bitten someone. Then one of us looks first. Keep this link within your team. It's your key.`;
     const box=document.getElementById('mine'); if(!box) return;
     const dogs=d.dogs||[];
     if(!dogs.length){ box.innerHTML=''; return; }
-    box.innerHTML=`<h3 style="margin-top:22px;">Your dogs in the Fit Check</h3>`+dogs.map(x=>`
+    box.innerHTML=`<h3 style="margin-top:22px;">Your animals in the Fit Check</h3>`+dogs.map(x=>`
       <div class="gate-row" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;">
         <div class="q">${esc(x.name)} <span style="font-weight:400;color:var(--muted);font-size:13px;">${esc(STATUS_LABEL[x.status]||x.status)}${x.archetype&&ARCHETYPES[x.archetype]?' · '+ARCHETYPES[x.archetype].name:''}</span></div>
         <div class="seg">
@@ -177,7 +185,7 @@ function loadMine(){
       </div>`).join('');
     box.querySelectorAll('button[data-s]').forEach(b=>{
       b.onclick=()=>{
-        if(b.dataset.s==='removed' && !confirm('Take this dog out of the Fit Check?')) return;
+        if(b.dataset.s==='removed' && !confirm('Take this animal out of the Fit Check?')) return;
         b.disabled=true; b.textContent='Saving...';
         lpApi({ action:'status', rescue:RID, key:KEY, dog_id:b.dataset.id, status:b.dataset.s })
           .then(r=>{ if(!r||!r.ok) throw new Error(); loadMine(); })
@@ -190,7 +198,21 @@ function loadMine(){
   });
 }
 
-const TOTAL = AQ.length + 2;  // nine questions + gates + dog details
+const TOTAL = AQ.length + 2;  // nine questions + gates + details
+
+/* ---------- Dog, cat or somebody else ---------- */
+function askSpecies(){
+  go(()=>{
+    const box=el(`<div><h2>Who are you adding?</h2>
+      <p class="lead">Cats and other pets get matched by who they can safely live with. The color match is only for dogs so far.</p></div>`);
+    [['A dog','dog'],['A cat','cat'],['Another kind of pet','other']].forEach(([t,v])=>{
+      const b=el(`<button class="opt" data-sp="${v}"><strong>${t}</strong></button>`);
+      b.onclick=()=>{ S.species=v; S.scores={}; ARCHETYPE_KEYS.forEach(k=>S.scores[k]=0); S.picks={}; v==='dog'?askA(0):askGates(); };
+      box.appendChild(b);
+    });
+    app.appendChild(box);
+  });
+}
 
 function askA(i){
   if(i>=AQ.length){ askGates(); return; }
@@ -211,26 +233,33 @@ function askGates(){
   go(()=>{
     app.appendChild(el(`<div class="progress"><span style="width:${(AQ.length/TOTAL)*100}%"></span></div>`));
     const box=el(`<div>
-      <h2>Who can this dog safely live with?</h2>
-      <p class="lead">These answers decide which homes ever see this dog, so be honest. If you haven't seen it, choose <b>Not sure</b> and we'll treat it as a no until we know more.</p>
+      <h2>Who can this ${sp()} safely live with?</h2>
+      <p class="lead">These answers decide which homes ever see this ${sp()}, so be honest. If you haven't seen it, choose <b>Not sure</b> and we'll treat it as a no until we know more.</p>
     </div>`);
-    const rows=GQ.map(g=>({g, val:null})).concat([{g:{key:'experienced', q:'Does this dog need an experienced handler? (Not a fit for first-time owners)'}, val:null, yn:true}]);
+    const rows=GQ.map(g=>({g, val:null})).concat([{g:{key:'experienced', q:'Does this '+sp()+' need an experienced person? (Not a fit for first-time owners)'}, val:null, yn:true},
+      {g:{key:'bite', q:'Has this '+sp()+' ever bitten a person or another animal hard enough to break the skin?'}, val:null, yn:true, bite:true}]);
     rows.forEach(r=>{
       const row=el(`<div class="gate-row"><div class="q">${r.yn?r.g.q:'Can live with '+r.g.q.charAt(0).toLowerCase()+r.g.q.slice(1)}</div><div class="seg"></div></div>`);
       const seg=row.querySelector('.seg');
-      const choices = r.yn ? [['Yes','yes'],['No','no']] : [['Yes','yes'],['No','no'],['Not sure','unsure']];
+      const choices = (r.yn && !r.bite) ? [['Yes','yes'],['No','no']] : [['Yes','yes'],['No','no'],['Not sure','unsure']];
       choices.forEach(([t,v])=>{
         const b=el(`<button>${t}</button>`);
-        b.onclick=()=>{ r.val=v; seg.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); };
+        b.onclick=()=>{ r.val=v; seg.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); if(r.bite) document.getElementById('bite-more').style.display = v==='yes'?'block':'none'; };
         seg.appendChild(b);
       });
       box.appendChild(row);
     });
+    box.appendChild(el(`<div class="field" id="bite-more" style="display:none;"><label>What happened?</label>
+      <textarea id="g-bite" placeholder="Who got bitten, how bad it was, what was going on right before, and when."></textarea>
+      <div class="hint">A bite isn't an automatic no. It means one of us at Legacy Paws looks before anybody meets them.</div></div>`));
     box.appendChild(el(`<div class="err" id="gerr">Please answer every question.</div>`));
     const next=el(`<button class="btn full">Next</button>`);
     next.onclick=()=>{
       if(rows.some(r=>!r.val)){ document.getElementById('gerr').style.display='block'; return; }
-      S.gates={}; rows.forEach(r=>S.gates[r.g.key]=r.val);
+      const bite=rows.find(r=>r.bite).val, note=document.getElementById('g-bite').value.trim();
+      if(bite==='yes' && !note){ const e=document.getElementById('gerr'); e.textContent='Please tell us what happened with the bite.'; e.style.display='block'; return; }
+      S.bite=bite; S.biteNote=bite==='yes'?note:'';
+      S.gates={}; rows.forEach(r=>{ if(!r.bite) S.gates[r.g.key]=r.val; });
       askDog();
     };
     box.appendChild(next);
@@ -242,17 +271,17 @@ function askDog(){
   go(()=>{
     app.appendChild(el(`<div class="progress"><span style="width:${((AQ.length+1)/TOTAL)*100}%"></span></div>`));
     app.appendChild(el(`<div>
-      <h2>Tell us about this dog.</h2>
-      <div class="err" id="derr">Please add the dog's name and story.</div>
-      <div class="field"><label>Dog's name</label><input id="d-name"></div>
+      <h2>Tell us about this ${sp()}.</h2>
+      <div class="err" id="derr">Please add their name and story.</div>
+      <div class="field"><label>Their name</label>${S.species==='other'?'<div class="hint" style="margin:0 0 6px;">Say what kind of animal they are in the story.</div>':''}<input id="d-name"></div>
       <div class="field"><label>Photo link</label><input id="d-photo" placeholder="https://...">
         <div class="hint">Optional. A link to one good, clear photo.</div></div>
       <div class="field"><label>Their story</label><textarea id="d-story" placeholder="Where they came from, what they've been through, what they're like now. The honest version, including the hard parts."></textarea></div>
-      <div class="field"><label>Who is this dog perfect for?</label><input id="d-why" placeholder="One sentence, like: You have a calm home and the patience to let a shy girl warm up.">
-        <div class="hint">Optional. We'll use the archetype's description if you leave it blank.</div></div>
-      <div class="field"><label>Link to this dog's page</label><input id="d-link" placeholder="https://...">
-        <div class="hint">Optional. Where people go to apply for this dog.</div></div>
-      <button class="btn full" id="see">See this dog's archetype</button>
+      <div class="field"><label>Who is this ${sp()} perfect for?</label><input id="d-why" placeholder="One sentence, like: You have a calm home and the patience to let a shy girl warm up.">
+        <div class="hint">Optional.${S.species==='dog'?" We'll use the archetype's description if you leave it blank.":''}</div></div>
+      <div class="field"><label>Link to their page</label><input id="d-link" placeholder="https://...">
+        <div class="hint">Optional. Where people can read more about them.</div></div>
+      <button class="btn full" id="see">${S.species==='dog'?"See this dog's archetype":'Next'}</button>
     </div>`));
     document.getElementById('see').onclick=()=>{
       const name=document.getElementById('d-name').value.trim(), story=document.getElementById('d-story').value.trim();
@@ -273,13 +302,32 @@ function buildProfile(top){
   return {
     id: S.dog.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),
     rescue: S.about.rescueId || S.about.rescue.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),
-    name: S.dog.name, emoji: '🐶', photo: S.dog.photo,
+    name: S.dog.name, emoji: SPECIES[S.species].emoji, photo: S.dog.photo,
     status: 'available',
     archetype: top,
     not_with,
     experienced_only: S.gates.experienced==='yes',
-    why: S.dog.why, story: S.dog.story, link: S.dog.link
+    why: S.dog.why,
+    story: S.dog.story + (S.bite==='unsure' ? "\n\nWe don't know if they've ever bitten anyone." : ''),
+    link: S.dog.link
   };
+}
+
+/* ---------- An animal with a bite history ----------
+   1. If they're already listed, take them down. If that fails, stop.
+   2. Ask the Front Door script to hold them (Live unticked, note in Chat).
+      An older script doesn't know 'hold' and says unknown_action, so the
+      profile goes to Legacy Paws for review the usual way instead.
+   Never send these through action 'dog'. That one goes live. */
+function sendHeld(profile, contact){
+  return lpApi({ action:'status', rescue:RID, key:KEY, dog_id:profile.id, status:'removed' })
+    .then(r=>{ if(!r || (!r.ok && r.error!=='not_found')) throw new Error('not taken down'); })
+    .then(()=>lpApi({ action:'hold', rescue:RID, key:KEY, by:(S.about.name+' '+S.about.email).trim(), bite:S.biteNote, dog:profile }))
+    .then(r=>{
+      if(r && r.ok) return;
+      if(r && r.error==='unknown_action') return lpSend(contact);
+      throw new Error('not held');
+    });
 }
 
 function result(){
@@ -287,33 +335,35 @@ function result(){
   const top=ranked[0], second=ranked[1];
   const close = S.scores[top]-S.scores[second] <= 1 && S.scores[second]>0;
   const A=ARCHETYPES[top], B=ARCHETYPES[second];
-  const profile = buildProfile(top);
+  const isDog = S.species==='dog', held = S.bite==='yes';
+  const profile = buildProfile(isDog?top:'');
   const gateLines = GQ.map(g=>`<li>${S.gates[g.key]==='yes'?'Can live with':'Not shown to homes with'} ${g.q.replace('?','').toLowerCase()}${S.gates[g.key]==='unsure'?' (not sure yet)':''}</li>`).join('')
     + `<li>${profile.experienced_only?'Experienced handlers only':'Open to first-time owners'}</li>`;
 
   go(()=>{
     app.appendChild(el(`<div>
-      <div class="arch">
+      ${held?`<div class="runner" id="held-note"><b>One of us looks at ${esc(S.dog.name)} first.</b> You told us about a bite, so ${esc(S.dog.name)} won't show in the Fit Check until somebody at Legacy Paws has looked. Thank you for being honest. That's what keeps everybody safe.</div>`:''}
+      ${!isDog?`<h2>${esc(S.dog.name)} is ready.</h2>`:`<div class="arch">
         <div class="kicker">${esc(S.dog.name)}'s archetype is</div>
         <h3>${A.name}</h3>
         <div class="scene">${A.scene}</div>
         <p><b>Ideal traits:</b> ${A.traits}</p>
         <p><b>Best fit:</b> ${A.fit}</p>
-      </div>
-      ${rainbowBlock(top,'dog',esc(S.dog.name))}
-      ${close?`<div class="runner"><b>Close call.</b> ${esc(S.dog.name)} also scored high as <b>${B.name}</b>: ${B.scene} Keep both in mind when you write their profile.</div>`:''}
-      <div class="gates"><b>Who will see ${esc(S.dog.name)} in the matching quiz</b><ul style="margin-top:6px;">${gateLines}</ul></div>
+      </div>`}
+      ${isDog?rainbowBlock(top,'dog',esc(S.dog.name)):''}
+      ${isDog&&close?`<div class="runner"><b>Close call.</b> ${esc(S.dog.name)} also scored high as <b>${B.name}</b>: ${B.scene} Keep both in mind when you write their profile.</div>`:''}
+      <div class="gates"><b>Who ${held?'could':'will'} see ${esc(S.dog.name)} in the matching quiz</b><ul style="margin-top:6px;">${gateLines}</ul></div>
       <div class="err" id="serr">Something went wrong. Please try again.</div>
-      <button class="btn full navy" id="send">${PARTNER_NAME?`Put ${esc(S.dog.name)} in the Fit Check`:`Send ${esc(S.dog.name)}'s profile to Legacy Paws`}</button>
-      <p class="privacy" style="margin-top:8px;">${PARTNER_NAME?`${esc(S.dog.name)} goes live right away. Assessing a dog with the same name again updates their profile.`:`We review every dog before it goes live, and we'll reach out if we have questions.`}</p>
+      <button class="btn full navy" id="send">${PARTNER_NAME&&!held?`Put ${esc(S.dog.name)} in the Fit Check`:`Send ${esc(S.dog.name)}'s profile to Legacy Paws`}</button>
+      <p class="privacy" style="margin-top:8px;">${PARTNER_NAME&&!held?`${esc(S.dog.name)} goes live right away. Assessing an animal with the same name again updates their profile.`:`One of us looks before ${esc(S.dog.name)} goes live, and we'll reach out if we have questions.`}</p>
       <div id="sent"></div>
-      <button class="btn ghost restart" id="again">Assess another dog</button>
+      <button class="btn ghost restart" id="again">Add another animal</button>
       ${PARTNER_API?'':`<details class="team"><summary>For the Legacy Paws team: ready-to-paste entry for dogs.json</summary><pre>${esc(JSON.stringify(profile,null,2))}</pre></details>`}
     </div>`));
-    document.getElementById('again').onclick=()=>{ S.scores={}; ARCHETYPE_KEYS.forEach(k=>S.scores[k]=0); S.picks={}; askA(0); };
+    document.getElementById('again').onclick=()=>{ S.scores={}; ARCHETYPE_KEYS.forEach(k=>S.scores[k]=0); S.picks={}; askSpecies(); };
     document.getElementById('send').onclick=()=>{
       const btn=document.getElementById('send'); btn.textContent='Sending...'; btn.disabled=true;
-      if(PARTNER_NAME){
+      if(PARTNER_NAME && !held){
         lpApi({ action:'dog', rescue:RID, key:KEY, by:(S.about.name+' '+S.about.email).trim(), dog:profile })
           .then(r=>{
             if(!r||!r.ok) throw new Error(r&&r.error||'');
@@ -324,16 +374,17 @@ function result(){
       }
       const contact={
         email:S.about.email, name:S.about.name, path:'dog-profile',
-        tags:['dog-profile','needs-review','rescue:'+profile.rescue,'archetype:'+top],
-        resultLabel:'Dog profile for review | Rescue: '+S.about.rescue+' | Dog: '+S.dog.name
-          +' | Archetype: '+ARCHETYPES[top].name+(close?' (close call: '+ARCHETYPES[second].name+')':'')
+        tags:['dog-profile','needs-review','rescue:'+profile.rescue,'species:'+S.species].concat(isDog?['archetype:'+top]:[]).concat(held?['BITE-HISTORY']:[]),
+        resultLabel:(held?'BITE HISTORY, LOOK FIRST | '+S.biteNote+' | ':'')+'Profile for review | Rescue: '+S.about.rescue+' | '+(isDog?'Dog':S.species==='cat'?'Cat':'Other pet')+': '+S.dog.name
+          +(isDog?' | Archetype: '+ARCHETYPES[top].name:'')+(isDog&&close?' (close call: '+ARCHETYPES[second].name+')':'')
           +' || DOGS.JSON ENTRY: '+JSON.stringify(profile),
         details:'Rescue: '+S.about.rescue+' | Dog: '+S.dog.name+' | '+Object.entries(S.picks).map(([k,v])=>k+'='+v).join('; ')
-               +' | gates: '+JSON.stringify(S.gates)
+               +' | gates: '+JSON.stringify(S.gates)+' | bitten: '+S.bite+(S.biteNote?' ('+S.biteNote+')':'')
                +'\n\nDOGS.JSON ENTRY (copy everything below):\n'+JSON.stringify(profile,null,2),
-        rescueName:S.about.rescue, dogProfile:profile, scores:S.scores
+        rescueName:S.about.rescue, dogProfile:profile, scores:isDog?S.scores:{}, bite:S.bite, biteNote:S.biteNote
       };
-      lpSend(contact).then(()=>{
+      const deliver = (held && PARTNER_NAME) ? sendHeld(profile, contact) : lpSend(contact);
+      deliver.then(()=>{
         btn.remove();
         document.getElementById('sent').innerHTML=`<div class="ok">Sent. Thank you for taking the time to really know ${esc(S.dog.name)}. 🐾</div>`;
       }).catch(()=>{ btn.textContent='Try again'; btn.disabled=false; document.getElementById('serr').style.display='block'; });

@@ -27,7 +27,7 @@ function lpSend(contact){
 const PARTNER_API = 'https://script.google.com/macros/s/AKfycbyGrGPjfFb8TwVBAJ8Symq3b1GY32dKddd0G8L0jXD6cuYEYxmEVpaWbMdChLvl3USV/exec';
 const FRONT_DOOR_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfEaYFqkYR8KvVbPa1oi-jtvcbIKzSeWbFIy5RVc6CQ9ODjhw/viewform';
 const QUIZ_HOME = 'https://legacypawsrescue.github.io/legacy-paws-quiz/';
-const BOOK_30 = 'https://calendar.app.google/24dnRDRVh6yLpADj9';
+const BOOK_30 = 'https://calendar.app.google/CbetXQE4Y1bnicEo7';
 
 function lpApi(body){
   // text/plain keeps the browser from asking Google for permission first.
@@ -40,6 +40,18 @@ function lpLoadDogs(){
   return lpApi({ action:'list' })
     .then(d=>{ if(!d || !d.ok || !d.rescues) throw new Error(); return { rescues:d.rescues, dogs:d.dogs||[] }; })
     .catch(local);
+}
+/* ---------- WHAT KIND OF ANIMAL ----------
+   The emoji saved with each animal says what kind it is: cat, other, or dog.
+   (Dogs are the default, so every dog already in the Fit Check still works.) */
+const SPECIES = {
+  dog:   { emoji:'\u{1F436}', word:'dog' },
+  cat:   { emoji:'\u{1F431}', word:'cat' },
+  other: { emoji:'\u{1F43E}', word:'animal' }
+};
+function speciesOf(d){
+  const e=String((d&&d.emoji)||'');
+  return e.startsWith(SPECIES.cat.emoji) ? 'cat' : e.startsWith(SPECIES.other.emoji) ? 'other' : 'dog';
 }
 function fitCheckEmbed(id){
   return '<iframe src="'+QUIZ_HOME+'match.html?rescue='+encodeURIComponent(id)+'" title="Find your dog with the Fit Check" '

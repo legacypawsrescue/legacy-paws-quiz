@@ -19,6 +19,17 @@ An unapproved rescue can't add dogs. The assessment only puts a dog in the quiz 
 
 Our own dogs go in the same way. `team_add_dog_link` on the Front Door tab is our link for adding Legacy Paws dogs. To take any dog down by hand, untick Live on its row in the FIT CHECK tab. Memorial dogs never go in that tab.
 
+## Bites, cats and sharing (added December 22, 2026)
+
+**Bites.** The assessment asks if the animal has ever bitten a person or another animal hard enough to break the skin.
+
+- **Yes:** they never go live from that page. If they were already listed, they come down first. Then a person at Legacy Paws decides. With the newest Front Door script they wait in the FIT CHECK tab with Live unticked and "HOLD" in Added by, and the team gets a note in Chat. Tick Live to approve. With an older script they land in QuizLeads tagged `BITE-HISTORY`.
+- **Not sure:** they go live, and their story says we don't know.
+
+**Cats and other pets.** The assessment starts with "Who are you adding?" Cats and other pets skip the personality questions and are matched only on who they can safely live with. The Emoji column says what kind they are: 🐱 is a cat, 🐾 is another pet, anything else is a dog. People only get asked "Who are you hoping to bring home?" once a cat or other pet is really available. Until then the quiz is the same as before.
+
+**Sharing with partner rescues.** People who leave their email can check a box to share their name, email, phone and answers with our approved partner rescues. It's never checked for them. The answer is saved on the lead as `share-partners:yes` or `share-partners:no`, and at the front of `details` with the date. Only share people who said yes, and only with approved partners. If they change their mind, stop sharing and tell the partners who have it.
+
 ## The eight archetypes
 
 | Archetype | In one line |
