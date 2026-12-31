@@ -15,13 +15,15 @@
 - `print.html` is the sheet. `list.html` is "my dog came home," and the page people get from our emails.
 - `waitlist/Code.gs` is the waiting list. The steps to set it up are at the top of the file. Its emails are OFF until somebody turns the switch ON in its sheet.
 
-## Going live, in this order
-1. Set up the waiting list script and get its web app link.
-2. Paste the link into `WAITLIST_API` in `shared.js`.
-3. Read the emails, then turn the switch ON.
-4. Merge this branch into `main`. That's what puts it on the website.
+## The waiting list
+It runs in Domenica's Google and saves to a private sheet. People get saved whether or not emails are on. The emails stay off until the switch on the "Start here" tab says ON, and only Domenica turns that on.
 
-Before the link is in, sign-ups land in the Wix quiz leads tagged `waiting-list`, and somebody has to email them by hand.
+If the list can't be reached, sign-ups land in the Wix quiz leads tagged `waiting-list`, and somebody has to email them by hand.
+
+If you change `waitlist/Code.gs`, it has to be pasted into the Google script and deployed again. Pushing it here doesn't do that.
+
+## Putting the old one back
+The version from before the roads is tagged `before-roads`.
 
 ## Checking it
 `node tests/roads.test.js`, `node tests/waitlist.test.js`, `node tests/clicks.test.js` (the last one needs jsdom). None of them send anything.

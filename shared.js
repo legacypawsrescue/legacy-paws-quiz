@@ -33,7 +33,7 @@ const BOOK_30 = 'https://calendar.app.google/CbetXQE4Y1bnicEo7';
    The web app link for the waiting list script (waitlist/Code.gs). While
    it's blank, anybody who signs up lands in the Wix quiz leads, tagged
    waiting-list, and somebody has to email them by hand. See ROADS.md. */
-const WAITLIST_API = '';
+const WAITLIST_API = 'https://script.google.com/macros/s/AKfycbwhnY32n8tEck8I6eZCd6p1FcTDGKKPDpPyPJjPJCrM56F4st-K_y5ykiqaCUcfEdWHcg/exec';
 function lpWaitlist(body){
   if(!WAITLIST_API) return Promise.reject(new Error('not set up yet'));
   return fetch(WAITLIST_API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) })

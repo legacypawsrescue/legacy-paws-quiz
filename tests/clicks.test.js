@@ -5,7 +5,7 @@ let bad=0,n=0; const ok=(c,m)=>{ n++; if(!c){ bad++; console.log('FAIL',m); } };
 const base=JSON.parse(fs.readFileSync(path.join(R,'dogs.json')));
 async function open(page,{hash='',query='',api='',dogs,list,apiDown}={}){
   const calls=[],errs=[]; const vc=new VirtualConsole(); vc.on('jsdomError',e=>{ if(!/Not implemented/.test(e.message)) errs.push(e.message); });
-  let html=fs.readFileSync(path.join(R,page),'utf8').replace(/<script src="([^"]+)"><\/script>/g,(m,f)=>{ let s=fs.readFileSync(path.join(R,f),'utf8'); if(f==='shared.js') s=s.replace("const WAITLIST_API = ''","const WAITLIST_API = '"+api+"'"); return '<script>'+s+'</script>'; });
+  let html=fs.readFileSync(path.join(R,page),'utf8').replace(/<script src="([^"]+)"><\/script>/g,(m,f)=>{ let s=fs.readFileSync(path.join(R,f),'utf8'); if(f==='shared.js') s=s.replace(/const WAITLIST_API = '[^']*'/,"const WAITLIST_API = '"+api+"'"); return '<script>'+s+'</script>'; });
   const dom=new JSDOM(html,{ url:'https://example.test/'+page+query+hash, runScripts:'dangerously', pretendToBeVisual:true, virtualConsole:vc, beforeParse(w){ w.scrollTo=()=>{}; w.Element.prototype.scrollIntoView=()=>{};
     w.fetch=(u,o)=>{ const b=o&&o.body?JSON.parse(o.body):null; calls.push({u:String(u),b}); const J=x=>Promise.resolve({ ok:true, json:()=>Promise.resolve(x) });
       if(b&&b.action==='list') return J({ ok:true, rescues:base.rescues, dogs:dogs||base.dogs }); if(String(u)===api&&api){ if(apiDown) return Promise.reject(new Error('down')); return J(list?list(b):{ ok:true, emails:false }); } return J({ ok:true }); }; } });
