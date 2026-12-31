@@ -14,7 +14,7 @@ function world(){
   const g={ console, Date:D, JSON, Logger:{log(){}}, PropertiesService:{ getScriptProperties:()=>({ getProperty:k=>k in props?props[k]:null, setProperty:(k,v)=>{ props[k]=v; } }) },
     SpreadsheetApp:{ create:()=>ss, openById:()=>ss, newDataValidation:()=>dv }, ScriptApp:{ getProjectTriggers:()=>trig, newTrigger:()=>tb },
     LockService:{ getScriptLock:()=>({ waitLock(){}, releaseLock(){} }) }, Session:{ getEffectiveUser:()=>({ getEmail:()=>'owner@example.org' }) },
-    ContentService:{ MimeType:{JSON:1}, createTextOutput:t=>({ setMimeType:()=>t }) }, MailApp:{ getRemainingDailyQuota:()=>quota, sendEmail:m=>{ quota--; mail.push(m); } },
+    ContentService:{ MimeType:{JSON:1}, createTextOutput:t=>{ const o={ getContent:()=>t, setMimeType:()=>o, toString:()=>t }; return o; } }, MailApp:{ getRemainingDailyQuota:()=>quota, sendEmail:m=>{ quota--; mail.push(m); } },
     UrlFetchApp:{ fetch:()=>{ if(down) throw new Error('down'); return { getContentText:()=>JSON.stringify({ ok:true, rescues:{ 'legacy-paws':{approved:true}, nope:{approved:false} }, dogs }) }; } },
     Utilities:{ getUuid:()=>crypto.randomUUID(), formatDate:(d,z,f)=>f==='yyyy-MM-dd'?new Date(d.getTime()-5*36e5).toISOString().slice(0,10):'today' } };
   vm.createContext(g); vm.runInContext(fs.readFileSync(path.join(__dirname,'../waitlist/Code.gs'),'utf8'),g); g.setUp(); g.setUp();
@@ -25,7 +25,7 @@ let bad=0,n=0; const ok=(c,m)=>{ n++; if(!c){ bad++; console.log('FAIL',m); } };
 const J=o=>Object.assign({ action:'join', email:'a@example.com', name:'Ann', share:false, species:'dog', top:'lap-anchor', second:'porch-sitter', kids:'none', dogs:'no', cats:'no', small:'no', exp:'exp' },o);
 const piper={ id:'piper', rescue:'legacy-paws', name:'Piper', emoji:'', status:'available', archetype:'trail-buddy', not_with:['young_kids','dogs','cats','small_animals'], experienced_only:true, story:'Piper story.' };
 const dot={ id:'dot', rescue:'legacy-paws', name:'Dot', emoji:'', status:'available', archetype:'porch-sitter', not_with:['cats'], story:'Dot story.' };
-{ const w=world(); ok(w.trig.length===1,'one morning run'); ok(!w.sheets.Sheet1,'blank tab gone'); ok(w.sheets['Start here'].getRange('B1').getValue()==='OFF','starts OFF');
+{ const w=world(); ok(w.trig.length===1,'one morning run'); ok(w.rows('Waiting list').length===0&&w.rows('Came home').length===0&&w.mail.length===0,'the self-check cleans up'); ok(/^All good\. Here today: nobody/.test(w.sheets['Start here'].getRange('B8').getValue()),'self-check: '+w.sheets['Start here'].getRange('B8').getValue()); ok(!w.sheets.Sheet1,'blank tab gone'); ok(w.sheets['Start here'].getRange('B1').getValue()==='OFF','starts OFF');
   w.dogs([piper,dot]); let r=w.post(J()); ok(r.ok&&r.emails===false,'join, off'); ok(!JSON.stringify(r).match(/[a-z0-9]{20}/),'code never sent back');
   w.post(J({ email:'dog@example.com', dogs:'yes' })); w.post(J({ email:'cat@example.com', cats:'yes' })); w.post(J({ email:'red@example.com', top:'family-glue', second:'backyard-romper' }));
   w.post({ action:'home', email:'h@example.com', name:'Hal', dog:'Moose', day:'2027-01-05' }); w.g.everyMorning(); w.days(3); w.g.everyMorning();

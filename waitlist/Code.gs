@@ -11,8 +11,8 @@
    would have heard about which dog.
 
    TO SET IT UP (once):
-     1. script.google.com > New project > paste all of this in > Save
-     2. Pick "setUp" at the top > Run > allow it
+     1. Open the project (or script.google.com > New project > paste this in > Save)
+     2. Pick "setUp" at the top > Run > allow it. It checks itself.
      3. Pick "sendMeTheTestEmails" > Run. Only you get them.
      4. Deploy > New deployment > Web app
           Execute as: Me      Who has access: Anyone
@@ -87,7 +87,24 @@ function setUp(){
   var blank = ss.getSheetByName('Sheet1'); if(blank && blank.getLastRow() === 0) ss.deleteSheet(blank);
   var has = ScriptApp.getProjectTriggers().some(function(t){ return t.getHandlerFunction() === 'everyMorning'; });
   if(!has) ScriptApp.newTrigger('everyMorning').timeBased().everyDays(1).atHour(10).inTimezone(ZONE).create();
-  Logger.log('All set. Your sheet: ' + ss.getUrl());
+  var check = checkItself_();
+  s.getRange(8,1,1,2).setValues([['Checked itself', check]]);
+  Logger.log(check + ' Your sheet: ' + ss.getUrl());
+}
+/* Runs a made-up person through the whole list, then erases them. Never emails. */
+function checkItself_(){
+  if(isOn_()) return 'Emails are ON, so it skipped the check.';
+  var say = function(b){ return JSON.parse(doPost({ postData:{ contents:JSON.stringify(b) } }).getContent()); }, who = 'list-check@example.com', bad = [], codes = [];
+  try {
+    var j = say({ action:'join', email:who, name:'Check', share:false, species:'dog', top:'trail-buddy', second:'shadow', kids:'none', dogs:'no', cats:'no', small:'no', exp:'exp' });
+    var row = find_(table_(LIST_TAB), 'Email', who); if(!j.ok || !row) bad.push('joining'); else { codes.push(row['Code']); if(!say({ action:'me', me:row['Code'] }).ok) bad.push('coming back'); }
+    if(!say({ action:'home', email:who, day:today_() }).ok) bad.push('came home');
+    var h = find_(table_(HOME_TAB), 'Email', who); if(h) codes.push(h['Code']); else bad.push('came home row');
+  } catch(x){ bad.push(String(x.message || x)); }
+  codes.forEach(function(c){ say({ action:'leave', me:c }); });
+  if(find_(table_(LIST_TAB), 'Email', who) || find_(table_(HOME_TAB), 'Email', who)) bad.push('leaving');
+  var n = ''; try { n = dogs_().map(function(d){ return d.name; }).join(', ') || 'nobody'; } catch(x){ bad.push('reaching the dogs'); }
+  return (bad.length ? 'PROBLEM with: ' + bad.join(', ') + '.' : 'All good.') + ' Here today: ' + n + '.';
 }
 function tab_(ss, name, cols){
   var s = ss.getSheetByName(name);
