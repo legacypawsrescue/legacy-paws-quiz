@@ -2,7 +2,7 @@
 const vm=require('vm'),fs=require('fs'),path=require('path'),R=path.join(__dirname,'..');
 const ctx={console,URLSearchParams}; vm.createContext(ctx);
 vm.runInContext(['archetypes.js','roads.js'].map(f=>fs.readFileSync(path.join(R,f),'utf8')).join('\n').replace(/if\(typeof module[\s\S]*$/,'')+'\n'+fs.readFileSync(path.join(R,'waitlist/Code.gs'),'utf8')
- +'\nthis.X={lpDecide,lpIsSafe,lpColors,ARCHETYPE_KEYS,COLORS,fits_,RAINBOW,ARCHETYPES,LP_DOG_NOTES,ALSO,lpSheetLink,lpReadSheetLink}',ctx);
+ +'\nthis.X={lpDecide,lpIsSafe,lpColors,ARCHETYPE_KEYS,COLORS,fits_,RAINBOW,ARCHETYPES,LP_DOG_NOTES,ALSO,lpLoveNote,lpSheetLink,lpReadSheetLink}',ctx);
 const X=ctx.X, kind=d=>d.kind||'dog', V={kids:['none','older','young'],pets_dogs:['no','yes'],pets_cats:['no','yes'],pets_small:['no','yes'],exp:['new','exp','expert'],energy:['low','med','high'],
  home_hours:['mostly','partial','away'],housing:['house_yard','house_nofence','apartment','land'],outside:['lots','walks','quiet'],bond:['shadow','adventure','calm','soft'],hard_days:['ready','guidance','settled']};
 let bad=0,n=0; const ok=(c,m)=>{ if(!c){ if(bad++<10) console.log('FAIL',m); } };
@@ -39,6 +39,13 @@ ok(X.lpDecide(Object.assign({},calm,{pets_dogs:undefined}),[piper],kind).road===
 ok(X.lpDecide(calm,[{id:'k',kind:'cat',not_with:[]}],kind).road==='apply','cats go on safety');
 const back=X.lpReadSheetLink(X.lpSheetLink(['shadow','lap-anchor'],calm).split('print.html')[1]); ok(back.top==='shadow'&&back.answers.exp==='exp','sheet link');
 ok(X.lpReadSheetLink('#t=<script>&k=evil').top===null,'bad sheet link');
+// snugglers get to Piper whatever their color, and only when it's safe
+for(const k of X.ARCHETYPE_KEYS) for(const dogs of ['no','yes']){ const r=X.lpDecide({intent:'adopt',kids:'none',pets_dogs:dogs,pets_cats:'no',pets_small:'no',exp:'exp',touch:'hold',top:k,second:'family-glue'},[piper],kind); ok((r.road==='apply')===(dogs==='no'),'snuggler '+k+' '+dogs); }
+// Love on Both Ends: the examples in the write-up, and it never changes the road
+const P={says:'hold',asks:'lot'},K={says:'lean',asks:'some'},A1={touch:'hold',no_touch:'hurt',night:'yes'},A2={touch:'near',no_touch:'fine',night:'no'};
+ok(X.lpLoveNote(P,A1)==='easy','love 1'); ok(X.lpLoveNote(K,A1)==='talk','love 2'); ok(X.lpLoveNote(P,A2)==='talk','love 3'); ok(X.lpLoveNote(K,A2)==='know','love 4');
+ok(X.lpLoveNote(K,{touch:'hold',no_touch:'fine',night:'yes'})==='easy','one step, fine with a no'); ok(X.lpLoveNote(P,Object.assign({},A2,{night_help:'yes'}))==='know','somebody else can get up'); ok(X.lpLoveNote({says:'near',asks:'little'},{touch:'any',no_touch:'hurt',night:'yes'})==='talk','hurt + near'); ok(X.lpLoveNote(undefined,A1)===null,'not checked = no guess');
+for(const s of ['hold','lean','near']) for(const k of ['lot','some','little']) for(const t of ['hold','lean','near','any']) for(const f of ['fine','sad','hurt']) for(const g of ['yes','pat','no']) ok(['easy','know','talk'].includes(X.lpLoveNote({says:s,asks:k},{touch:t,no_touch:f,night:g})),'love note '+s+k+t+f+g);
 console.log(n+' sets of answers checked, '+bad+' problems.', count);
 console.log('Safe for Piper and a cuddler type: '+snug+'. Reached Piper on color alone: '+snugOld+'. Now: '+snugHit+'.');
 console.log('Safe for Piper, any type: '+safeAll+'. Now reach Piper: '+safeHit+'.');

@@ -9,6 +9,8 @@
 
 - The rules are in `roads.js`. Safety first, then color.
 - A dog can fit more people than their color says. That's `LP_DOG_NOTES` in `roads.js` (Piper: cuddlers too). Keep `ALSO` in `waitlist/Code.gs` the same.
+- Every ending finishes with the cheat sheet, help with the dog they have, and the way back to us (`beforeYouGo` in `match.html`).
+- Touch (Love on Both Ends) is a note, never a gate. `LP_DOG_NOTES.love` stays empty until somebody has done the petting check on that dog.
 - A dog with no color yet doesn't match anybody until it has one.
 - `print.html` is the sheet. `list.html` is "my dog came home," and the page people get from our emails.
 - `waitlist/Code.gs` is the waiting list. The steps to set it up are at the top of the file. Its emails are OFF until somebody turns the switch ON in its sheet.

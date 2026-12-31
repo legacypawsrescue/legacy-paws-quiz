@@ -50,7 +50,8 @@ ul.no li:before{border:0;width:auto;height:auto;content:'\00d7';font:800 22px/14
   if(!k){ document.querySelector('.bar').innerHTML='<p>We need to know your color first. <a href="match.html">Take the Fit Check</a></p>'; return; }
   const A=ARCHETYPES[k], c=RAINBOW[k], B=ARCHETYPES[got.second], c2=RAINBOW[got.second];
   const li=x=>'<li>'+esc(x)+'</li>', ask=A.lookFor.filter(x=>/^Ask: /.test(x)).map(x=>x.replace(/^Ask: ?/,'')).map(x=>x[0].toUpperCase()+x.slice(1));
-  const signs=A.lookFor.filter(x=>!/^Ask: /.test(x)), must=lpMustBeOkWith(a);
+  const touch={ hold:'Climbs up on you and stays there', lean:'Leans on you, and stays loose when you stop petting', near:'Hangs out in the same room without needing to be on you' }[a.touch];
+  const signs=A.lookFor.filter(x=>!/^Ask: /.test(x)).concat(touch||[]), must=lpMustBeOkWith(a);
   const reds=[...new Set(lifeRedFlags(a).concat(A.redFlags))].slice(0,6);
   const mustText=must.length ? must.length<2 ? must[0] : must.slice(0,-1).join(', ')+' and '+must[must.length-1] : '';
   box.innerHTML=`<div class="page">${lpScene()}<div class="in">
@@ -63,7 +64,7 @@ ul.no li:before{border:0;width:auto;height:auto;content:'\00d7';font:800 22px/14
   </div><div class="foot">Legacy Paws Rescue, Catawba, NC. legacypawsrescue.org</div></div>
   <div class="page"><div class="in" style="padding-top:36px">
     <h1>Ask before you fall in love.</h1>
-    <h2>About the dog</h2><ul>${ask.concat(["Has this dog ever bitten or snapped at anybody? What was going on?","What happens when somebody gets near the food bowl, a toy, or the bed?","What's the dog like when nobody's home?","What does the vet say, and what's still not done?","Can we meet somewhere other than the kennel? Stress hides who a dog really is."]).map(li).join('')}</ul>
+    <h2>About the dog</h2><ul>${ask.concat(["Where does this dog settle at night? On you, next to you, or in their own spot?","Has this dog ever bitten or snapped at anybody? What was going on?","What happens when somebody gets near the food bowl, a toy, or the bed?","What's the dog like when nobody's home?","What does the vet say, and what's still not done?","Can we meet somewhere other than the kennel? Stress hides who a dog really is."]).map(li).join('')}</ul>
     <h2>About the rescue or shelter</h2><ul>${["If it doesn't work out, will you take the dog back?","Can we do a trial first?","Who do I call at 9 at night when something goes wrong?"].map(li).join('')}</ul>
     <h2>Walk away if</h2><ul class="no">${["They say \"he'll be fine\" but can't tell you how he does with kids, cats or other dogs","They want you to decide today","There's no plan for the dog if it doesn't work out"].map(li).join('')}</ul>
     <h2>Dogs I met</h2><div class="lines">${'<div><span>Name</span><span>Where</span><span>What I noticed</span></div>'.repeat(3)}</div>

@@ -136,6 +136,22 @@ const REFLECT=[
     {t:'A buddy for adventures and the outdoors', v:'adventure'},
     {t:'A calm companion for a quiet life together', v:'calm'},
     {t:'Honestly, I just want to give a dog a soft place to land', v:'soft'}]},
+  /* Love on Both Ends: staying close and being touched aren't the same thing. */
+  {key:'touch', q:"It's 9 at night and you're on the couch. Where's your dog?", why:"No wrong answers on these. Some dogs want to be on you, and some love you from across the room.", opts:[
+    {t:'All over me. I want the snuggles', v:'hold'},
+    {t:'Leaning on me', v:'lean'},
+    {t:'In the room, in their own spot', v:'near'},
+    {t:"Wherever the dog's happy", v:'any'}]},
+  {key:'no_touch', q:"You lean in for a snuggle. Your dog gets up and walks away. It's like that for months. How are you?", why:"Some dogs take months to lean in, and we don't want you thinking it's you.", opts:[
+    {t:"I'm fine. We'll find our own thing", v:'fine'},
+    {t:"A little sad, but I'd wait", v:'sad'},
+    {t:'That would really hurt', v:'hurt'}]},
+  {key:'night', q:"It's 2 AM and your dog wakes you up to be petted. What happens?", why:"Needing your sleep doesn't make you a bad dog person. We just don't want to send you home with a 2 AM dog.", opts:[
+    {t:"My hand's already down there", v:'yes'},
+    {t:'One quick pat, then back to sleep', v:'pat'},
+    {t:"I need my sleep. I'd need a dog who can settle", v:'no'}]},
+  {key:'night_help', q:'Could somebody else in the house get up?', when:a=>a.night==='no', opts:[
+    {t:'Yes', v:'yes'},{t:'No', v:'no'},{t:'Not sure yet', v:'unsure'}]},
   {key:'hard_days', q:'When a dog is struggling, scared, not house-trained yet, grieving, what feels true for you?', opts:[
     {t:'I expect that, and I am ready to work through it', v:'ready'},
     {t:'I can handle some, but I would want guidance', v:'guidance'},
@@ -204,7 +220,7 @@ function gateFlow(intent){
 }
 
 // These questions are about living with a dog, so only dog people get them.
-const DOG_ONLY = ['energy','outside'];
+const DOG_ONLY = ['energy','outside','touch','no_touch','night','night_help'];
 function runQuestions(intent, species, speciesText){
   let i=0;
   STATE.answers={ intent, species }; STATE.text={ 'What brings you here today?': INTENT_TEXT[intent] };
@@ -217,11 +233,12 @@ function runQuestions(intent, species, speciesText){
   const QS=GATES.concat(REFLECT).filter(q=>dogs || !DOG_ONLY.includes(q.key));
   const TOTAL=QS.length;
   function ask(){
+    while(i<QS.length && QS[i].when && !QS[i].when(STATE.answers)) i++;
     if(i>=QS.length){ matchDogs(); return; }
     const g = QS[i];
     go(()=>{
       app.appendChild(el(`<div class="progress"><span style="width:${(i/TOTAL)*100}%"></span></div>`));
-      const box=el(`<div>${g.lead?`<p class="lead" style="margin-bottom:8px;color:var(--muted);">${g.lead}</p>`:''}<h2>${say(g.q)}</h2></div>`);
+      const box=el(`<div>${g.lead?`<p class="lead" style="margin-bottom:8px;color:var(--muted);">${g.lead}</p>`:''}<h2>${say(g.q)}</h2>${g.why?`<p class="lead" style="margin-top:-4px;">${g.why}</p>`:''}</div>`);
       g.opts.forEach(o=>{ const b=el(`<button class="opt"><strong>${say(o.t)}</strong></button>`);
         b.onclick=()=>{ STATE.answers[g.key]=o.v; STATE.text[say(g.q)]=say(o.t); i++; ask(); }; box.appendChild(b); });
       app.appendChild(box);
@@ -261,7 +278,7 @@ function dogCard(d, kind){          // kind: 'apply', 'adopted' or 'foster'
   const showRescue = d.rescue!==(SCOPE||HOME_RESCUE);
   const arch = ARCHETYPES[d.archetype], c=RAINBOW[d.archetype];
   const why = d.why || (arch ? arch.fit : ''), note=(LP_DOG_NOTES[d.id]||{}).note;
-  const other = kind==='apply' && note && arch && lpRank(d,lpColors(STATE.answers))===2;
+  const other = kind==='apply' && note && arch && lpRank(d,lpColors(STATE.answers),STATE.answers)===2;
   return el(`<div class="match">
     ${d.photo?`<img class="dogpic" src="${esc(d.photo)}" alt="${esc(d.name)}">`:''}
     <h4>${esc(d.emoji||'🐶')} ${esc(d.name)}${kind==='adopted'?' <span class="rescue-tag" style="margin:0 0 0 6px;">Adopted</span>':''}</h4>
@@ -270,8 +287,26 @@ function dogCard(d, kind){          // kind: 'apply', 'adopted' or 'foster'
     ${note&&kind!=='adopted'?`<p style="font-weight:700;margin-bottom:8px;">${esc(note)}</p>`:''}
     <p>${esc(d.story)}</p>
     ${other?`<p style="margin-top:8px;">You came up ${RAINBOW[lpColors(STATE.answers)[0]].color} and ${esc(d.name)} is ${c.color}. We matched you anyway, because ${esc(d.name)} loves to cuddle. Plan on good walks too.</p>`:''}
+    ${kind==='adopted'?'':loveLine(d)}
     ${kind==='apply'?`<a class="btn full" data-apply="${esc(d.id)}" href="${esc(applyUrl())}" target="_top" style="text-decoration:none;margin-top:14px;">I want to meet ${esc(d.name)}</a>`:''}
   </div>`);
+}
+
+/* ---------------- LOVE ON BOTH ENDS ----------------
+   A note, not a score. See lpLoveNote in roads.js. */
+const LOVE_YOU={ hold:'<b>Hold me.</b> You want a dog all over you.', lean:'<b>Lean on me.</b> You want a dog touching you, not smothering you.', near:'<b>Sit near me.</b> Same room, own spot, and that\'s love to you.', any:'<b>Whatever makes the dog happy.</b>' };
+function loveLine(d){
+  if(speciesOf(d)!=='dog' || !STATE.answers.touch) return '';
+  const n=esc(d.name), t=lpLoveNote((LP_DOG_NOTES[d.id]||{}).love, STATE.answers);
+  const say={ easy:`<b>Easy.</b> You and ${n} like the same kind of love.`, know:`<b>Good to know.</b> You and ${n} are a little different about touch. We'll tell you how ${n} says I love you.`,
+    talk:`<b>Talk first.</b> You and ${n} want pretty different things when it comes to touch. That's not a no. Let's talk about it before anybody gets their feelings hurt.` };
+  return `<p style="margin-top:10px;">${t?say[t]:`We're still learning how ${n} likes to be loved day to day, so we'll talk about that part together.`}</p>`;
+}
+function loveBlock(){
+  const a=STATE.answers; if(!a.touch) return null;
+  return el(`<div class="capture"><h3>How you like to be loved</h3><p>${LOVE_YOU[a.touch]}</p>
+    ${a.no_touch==='hurt'?"<p>You said it'd really hurt if your dog kept walking away. Thank you for telling us. Say that when we talk, or anywhere you go look at a dog.</p>":''}
+    <p style="margin:0;">Dogs have their own way too. A dog who doesn't snuggle might be loving you from three feet away. This doesn't tell us if a match will work. It gives us something real to talk about.</p></div>`);
 }
 
 /* ---------------- THE TWO APPLICATIONS ----------------
@@ -326,8 +361,7 @@ function waitBlock(res, report, main){
       resultLabel:'WAITING LIST | Share with partner rescues: '+(share?'YES, checked '+new Date().toISOString().slice(0,10):'NO')+' | '+report.resultLabel, intent:'adopt' }));
     lpWaitlist(row).catch(wix).then(()=>{
       box.innerHTML=`<div class="ok" role="status">You're on the list${name?', '+esc(name):''}.</div>
-        <p style="text-align:center;margin:4px 0 12px;">While you wait, here's our free Dog Parent Cheat Sheet. It's the stuff we wish everybody knew on day one.</p>
-        <a class="btn full second" href="${CHEAT_SHEET_URL}" target="_blank" rel="noopener" style="text-decoration:none;">Open the cheat sheet</a>`;
+        <p style="text-align:center;margin:4px 0 0;">You can stop checking. We've got you.</p>`;
     }).catch(()=>{ btn.disabled=false; btn.textContent='Try again'; err.textContent='That didn\'t save. Try it one more time?'; err.style.display='block'; });
   };
   return box;
@@ -374,8 +408,18 @@ function sheetBlock(res, main){
     <h3>${main?'Take this with you and go find your dog':'Can\'t wait? Take this with you'}</h3>
     <p>There are good dogs in shelters all over, and yours might be in one of them today. This sheet has how to spot ${dog}, what to ask, and when to walk away. There's a little card for your wallet too.</p>
     <a class="btn full${main?'':' second'}" id="sheet-btn" href="${esc(lpSheetLink(res.colors, STATE.answers))}" target="_blank" rel="noopener" style="text-decoration:none;">Get my sheet</a>
-    <p style="margin:14px 0 0;">Find your dog somewhere else? We'll still stay beside you. <a href="list.html" target="_blank" rel="noopener">Tell us when your dog comes home</a></p>
   </div>`);
+}
+
+/* ---------------- BEFORE YOU GO ----------------
+   On every ending, whatever road they took: the cheat sheet, help with the
+   dog they have now, and the way back to us if they adopt somewhere else. */
+function beforeYouGo(){
+  return el(`<div class="capture" id="before"><h3>Before you go</h3>
+    <p><b>Take the cheat sheet.</b> It's free, and it's the stuff we wish everybody knew on day one.</p>
+    <a class="btn full second" id="cheat-btn" href="${CHEAT_SHEET_URL}" target="_blank" rel="noopener" style="text-decoration:none;margin-bottom:16px;">Open the Dog Parent Cheat Sheet</a>
+    <p><b>Got a dog now, and something's hard?</b> <a href="help.html${keep()}">Get help with your dog.</a> You don't have to be thinking about giving them up. You can just be tired.</p>
+    <p style="margin:0;"><b>Adopting from somebody else?</b> Good!! Come back anyway. We'll stand beside you just like you adopted from us. <a href="list.html" target="_blank" rel="noopener">Tell us when your dog comes home.</a></p></div>`);
 }
 
 /* ---------------- WHO'S HERE, AND WHY NOT YOU TWO ---------------- */
@@ -438,7 +482,7 @@ function ending(back){
     if(res.road==='foster') fosterEnding(res, report, put);
     else if(res.road==='apply') applyEnding(res, report, put);
     else noMatchEnding(res, report, put);
-    put(el(ANON_NOTE));
+    put(beforeYouGo()); put(el(ANON_NOTE));
     const r=el(`<button class="btn ghost restart">Start over</button>`); r.onclick=()=>{ ME=null; startScreen(); }; put(r);
   });
 }
@@ -455,6 +499,7 @@ function applyEnding(res, report, put){
     <p style="margin:0;">If it's a yes all the way around, ${one?esc(names[0]):'your match'} comes home with you for 14 days first. You both get to find out if it's right.</p></div>`));
   app.querySelectorAll('[data-apply]').forEach(b=>b.addEventListener('click',()=>recordApply(report, res.fits.filter(d=>d.id===b.dataset.apply))));
   const more=el(`<details class="more"><summary>Not ready yet? ${wants('dog')?'Here\'s your color, and what to look for':'That\'s okay'}</summary></details>`);
+  if(loveBlock()) put(loveBlock());
   if(wants('dog')){ more.appendChild(colorBlock(...res.colors)); more.appendChild(lookForBlock(res.colors[0], STATE.answers)); more.appendChild(sheetBlock(res,false)); }
   if(!ME) more.appendChild(notReadyBlock(report, res.fits));
   put(more); happyBlock(put);
@@ -483,6 +528,7 @@ function noMatchEnding(res, report, put){
   if(now) put(sheetBlock(res,true));
   put(waitBlock(res, report, !now));
   if(dogs && !now) put(sheetBlock(res,false));
+  put(loveBlock());
   put(whyNotBlock(res)); happyBlock(put);
 }
 

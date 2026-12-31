@@ -13,7 +13,8 @@
      1. Safe. Nothing about the house is on the dog's "not with" list.
         A missing answer, or a "not with" word we don't know, counts as no.
      2. The dog's color is the person's first or second color, or the dog
-        is listed in LP_DOG_NOTES as fitting one of their colors too.
+        is listed in LP_DOG_NOTES as fitting one of their colors too, or
+        the dog is a cuddler and they said "All over me."
         A dog with no color yet doesn't fit anybody until it has one.
         Cats and other pets don't have colors, so they go on safety alone.
 
@@ -23,11 +24,14 @@
    ============================================================ */
 /* ---------- DOGS WHO ARE MORE THAN THEIR COLOR ----------
    also: other kinds of people this dog is great for.
+   cuddler: true sends snugglers this dog's way whatever their color.
    note: goes on the dog's own card.
+   love: only after somebody has really done the petting check on this dog:
+         { says:'hold'|'lean'|'near', asks:'lot'|'some'|'little' }. Never guess.
    Safety still comes first. Nothing here gets a dog past the "not with" list.
    Same list is in waitlist/Code.gs. */
 const LP_DOG_NOTES = {
-  piper: { also:['lap-anchor','shadow'],
+  piper: { also:['lap-anchor','shadow'], cuddler:true,
            note:"Piper is the perfect couch companion. Invite her up and she's all yours. She just needs to be your only dog." }
 };
 const LP_NOT_WITH = {
@@ -75,9 +79,30 @@ function lpColors(a){
 }
 
 /* 0 = their first color, 1 = their second, 2 = fits them another way, -1 = no. */
-function lpRank(dog, colors){
+function lpRank(dog, colors, a){
   const i=colors.indexOf(dog.archetype); if(i>=0 || !ARCHETYPES[dog.archetype]) return i;
-  return ((LP_DOG_NOTES[dog.id]||{}).also||[]).some(k=>colors.includes(k)) ? 2 : -1;
+  const n=LP_DOG_NOTES[dog.id]||{};
+  return (n.also||[]).some(k=>colors.includes(k)) || (n.cuddler && a && a.touch==='hold') ? 2 : -1;
+}
+/* ---------- LOVE ON BOTH ENDS ----------
+   What kind of touch the person wants (touch, no_touch, night) next to what
+   the dog wants. It's only a note for the conversation: 'easy', 'know' (good
+   to know) or 'talk' (talk first). It never hides a dog and never beats a
+   safety rule. Nobody has proven that it predicts a good match, so the page
+   doesn't say that. No petting check yet = null. */
+function lpLoveNote(love, a){
+  if(!love || !a.touch) return null;
+  const step={hold:2,lean:1,near:0}, asks={lot:2,some:1,little:0}, up={yes:2,pat:1,no:0};
+  const night = a.night==='no' && a.night_help==='yes' ? 'yes' : a.night;
+  let n=0;
+  if(a.touch!=='any'){
+    const more=step[a.touch]-step[love.says];                     // the person wants more than the dog gives
+    if(more>0) n = a.no_touch==='hurt' ? 2 : Math.max(0, more-(a.no_touch==='fine'?1:0));
+    if(love.says==='hold' && a.touch==='near') n=Math.max(n,1);
+  }
+  if(a.no_touch==='hurt' && love.says==='near') n=2;
+  n=Math.max(n, asks[love.asks]-(night in up?up[night]:0));       // the dog asks for more than they've got at 2 AM
+  return ['easy','know','talk'][Math.min(2,n)];
 }
 /* dogs: only animals who are available, approved and the kind they asked for.
    kindOf(dog) says 'dog', 'cat' or 'other'. */
@@ -86,7 +111,7 @@ function lpDecide(a, dogs, kindOf){
   const rows=dogs.map(d=>{
     const isDog=kindOf(d)==='dog', blockers=lpBlockers(d,a);
     return { dog:d, blockers, safe:!blockers.length, noColor:isDog && !ARCHETYPES[d.archetype],
-             rank:isDog ? lpRank(d,colors) : 0 };
+             rank:isDog ? lpRank(d,colors,a) : 0 };
   });
   const safe=rows.filter(r=>r.safe);
   const fits=safe.filter(r=>r.rank>=0).sort((x,y)=>x.rank-y.rank);
@@ -116,7 +141,8 @@ function lifeRedFlags(a){
    Only quiz codes ride along, after the #, so they never leave the
    person's own browser. No name, no email. */
 const LP_SHEET_KEYS={ k:['kids',['none','older','young']], d:['pets_dogs',['no','yes']], c:['pets_cats',['no','yes']], a:['pets_small',['no','yes']],
-  x:['exp',['new','exp','expert']], h:['home_hours',['mostly','partial','away']], y:['housing',['house_yard','house_nofence','apartment','land']], g:['hard_days',['ready','guidance','settled']] };
+  x:['exp',['new','exp','expert']], h:['home_hours',['mostly','partial','away']], y:['housing',['house_yard','house_nofence','apartment','land']], g:['hard_days',['ready','guidance','settled']],
+  l:['touch',['hold','lean','near','any']], n:['night',['yes','pat','no']] };
 function lpSheetLink(colors, a){
   const p=new URLSearchParams({ t:colors[0], s:colors[1] });
   Object.entries(LP_SHEET_KEYS).forEach(([k,[key,ok]])=>{ if(ok.includes(a[key])) p.set(k,a[key]); });
@@ -137,8 +163,9 @@ function lpMustBeOkWith(a){
   if(a.pets_small==='yes') m.push('small animals or livestock');
   if(a.exp==='new') m.push('somebody newer to dogs');
   if(a.home_hours==='away') m.push('being home alone most of the day');
+  if(a.night==='no') m.push('sleeping through the night');
   if(a.housing==='apartment') m.push('apartment life');
   if(a.housing==='house_nofence') m.push('no fence');
   return m;
 }
-if(typeof module!=='undefined') module.exports={ LP_DOG_NOTES, lpRank, lpBlockers, lpIsSafe, personArchetypes, lpColors, lpDecide, lifeRedFlags, lpSheetLink, lpReadSheetLink, lpMustBeOkWith };
+if(typeof module!=='undefined') module.exports={ LP_DOG_NOTES, lpRank, lpLoveNote, lpBlockers, lpIsSafe, personArchetypes, lpColors, lpDecide, lifeRedFlags, lpSheetLink, lpReadSheetLink, lpMustBeOkWith };
