@@ -23,7 +23,7 @@ If the list can't be reached, sign-ups land in the Wix quiz leads tagged `waitin
 If you change `waitlist/Code.gs`, it has to be pasted into the Google script and deployed again. Pushing it here doesn't do that.
 
 ## Putting the old one back
-The version from before the roads is tagged `before-roads`.
+The version from before the roads is on the `before-roads` branch.
 
 ## Checking it
 `node tests/roads.test.js`, `node tests/waitlist.test.js`, `node tests/clicks.test.js` (the last one needs jsdom). None of them send anything.
