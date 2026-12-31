@@ -16,6 +16,8 @@ Newest first. Read this before you build, so nothing gets built twice.
 
 **Cuddlers find Piper.** The Trail Buddy words don't say "not a couch companion" anymore. Piper's card says Piper loves the couch, and snugglers match with Piper when it's safe.
 
+**Piper needs kids to be 12 or older.** The kids question asks about the youngest now: 12 or older, 6 to 11, or under 6. Only Piper's match changes. The age is one number, `LP_BIG_KID` in `roads.js`.
+
 **Love on Both Ends.** Three new questions about touch: the couch, a dog who walks away, and 2 AM. If they need their sleep, one more: could somebody else get up? It's a note for the conversation. It never hides a dog and never beats a safety rule. We don't say it predicts a match, because nobody has proven that. No dog has had the petting check yet, so the page says we're still learning.
 
 **New look.** The front page and the Fit Check use the brand colors and fonts.

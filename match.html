@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Fit Check | Legacy Paws</title>
-<link rel="stylesheet" href="style.css?v=1231">
-<link rel="stylesheet" href="brand.css?v=1231">
+<link rel="stylesheet" href="style.css?v=1231b">
+<link rel="stylesheet" href="brand.css?v=1231b">
 </head>
 <body>
 <div class="wrap">
@@ -19,10 +19,10 @@
   <div class="crosslink" id="crosslink"></div>
 </div>
 
-<script src="archetypes.js?v=1231"></script>
-<script src="shared.js?v=1231"></script>
-<script src="roads.js?v=1231"></script>
-<script src="scene.js?v=1231"></script>
+<script src="archetypes.js?v=1231b"></script>
+<script src="shared.js?v=1231b"></script>
+<script src="roads.js?v=1231b"></script>
+<script src="scene.js?v=1231b"></script>
 <script>
 /* ============================================================
    LEGACY PAWS: MATCH QUIZ
@@ -94,8 +94,9 @@ function paintBanner(){
 const GATES=[
   {key:'kids', q:'Who lives in your home?', opts:[
     {t:'Adults only', v:'none'},
-    {t:'Older kids (school age and up)', v:'older'},
-    {t:'Young children under 6', v:'young'}]},
+    {t:'Kids, and the youngest is '+LP_BIG_KID+' or older', v:'big'},
+    {t:'Kids, and the youngest is 6 to '+(LP_BIG_KID-1), v:'older'},
+    {t:'Kids, and the youngest is under 6', v:'young'}]},
   {key:'pets_dogs', q:'Any other dogs at home?', opts:[
     {t:'No dogs', v:'no'},{t:'Yes, one or more dogs', v:'yes'}]},
   {key:'pets_cats', q:'Any cats at home?', opts:[
@@ -439,7 +440,7 @@ function whyNotBlock(res){
 
 /* ---------------- COMING BACK FROM AN EMAIL ----------------
    Houses change, so we ask before anybody sees an application. */
-const HOUSE={ kids:{none:'Adults only',older:'Older kids, school age and up',young:'Little kids under 6'}, pets_dogs:{no:'No other dogs',yes:'One or more dogs'},
+const HOUSE={ kids:{none:'Adults only',big:'Kids, youngest is '+LP_BIG_KID+' or older',older:'Kids, youngest is 6 to '+(LP_BIG_KID-1),young:'Kids, youngest is under 6'}, pets_dogs:{no:'No other dogs',yes:'One or more dogs'},
   pets_cats:{no:'No cats',yes:'One or more cats'}, pets_small:{no:'No small animals or livestock',yes:'Small animals or livestock'},
   exp:{new:'First dog, or newer to dogs',exp:'Comfortable with dogs',expert:'Very experienced with strong-willed dogs'} };
 function comeBack(){

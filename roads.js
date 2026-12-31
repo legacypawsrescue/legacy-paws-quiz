@@ -25,17 +25,23 @@
 /* ---------- DOGS WHO ARE MORE THAN THEIR COLOR ----------
    also: other kinds of people this dog is great for.
    cuddler: true sends snugglers this dog's way whatever their color.
+   bigKidsOnly: true means no kids younger than LP_BIG_KID.
    note: goes on the dog's own card.
    love: only after somebody has really done the petting check on this dog:
          { says:'hold'|'lean'|'near', asks:'lot'|'some'|'little' }. Never guess.
    Safety still comes first. Nothing here gets a dog past the "not with" list.
    Same list is in waitlist/Code.gs. */
 const LP_DOG_NOTES = {
-  piper: { also:['lap-anchor','shadow'], cuddler:true,
+  piper: { also:['lap-anchor','shadow'], cuddler:true, bigKidsOnly:true,
            note:"Piper is the perfect couch companion. Invite her up and she's all yours. She just needs to be your only dog." }
 };
+/* How old the youngest kid has to be for a dog marked bigKidsOnly in LP_DOG_NOTES.
+   Want a different age? Change this one number. The question, the reasons and the page all read it.
+   a.kids is about the YOUNGEST kid: 'none', 'big' (this age or older),
+   'older' (6 up to this age) or 'young' (under 6). */
+const LP_BIG_KID = 12;
 const LP_NOT_WITH = {
-  young_kids:    { clash:a=>!(a.kids==='none'||a.kids==='older'), why:"can't live with little kids, and you've got one at home" },
+  young_kids:    { clash:a=>!(a.kids==='none'||a.kids==='older'||a.kids==='big'), why:"can't live with little kids, and you've got one at home" },
   kids:          { clash:a=>a.kids!=='none',      why:"can't live with kids, and you've got kids at home" },
   dogs:          { clash:a=>a.pets_dogs!=='no',   why:"can't live with other dogs, and you've got a dog" },
   cats:          { clash:a=>a.pets_cats!=='no',   why:"can't live with cats, and you've got a cat" },
@@ -49,6 +55,8 @@ function lpBlockers(dog, a){
     if(!rule) out.push("has something we'd need to talk through with you first");
     else if(rule.clash(a)) out.push(rule.why);
   });
+  if((LP_DOG_NOTES[dog.id]||{}).bigKidsOnly && a.kids!=='none' && a.kids!=='big' && !out.includes(LP_NOT_WITH.young_kids.why))
+    out.push("needs kids to be "+LP_BIG_KID+" or older, and you've got a younger one at home");
   if(dog.experienced_only && a.exp!=='exp' && a.exp!=='expert')
     out.push("needs somebody who's had a lot of dogs, and you told us you're newer to this");
   return [...new Set(out)];
@@ -60,7 +68,7 @@ function personArchetypes(a){
   const s={}; ARCHETYPE_KEYS.forEach(k=>s[k]=0);
   const add=o=>{ for(const k in o) s[k]+=o[k]; };
   add({low:{'lap-anchor':2,'porch-sitter':2}, med:{'family-glue':1,'shadow':1}, high:{'trail-buddy':2,'backyard-romper':2}}[a.energy]||{});
-  if(a.kids==='young'||a.kids==='older') add({'family-glue':2,'one-person-dog':-2,'slow-trust-sweetheart':-1});
+  if(['young','older','big'].includes(a.kids)) add({'family-glue':2,'one-person-dog':-2,'slow-trust-sweetheart':-1});
   if(a.kids==='none') add({'one-person-dog':1});
   if(a.pets_dogs==='yes') add({'family-glue':1});
   add({new:{'slow-trust-sweetheart':-1,'one-person-dog':-1}, expert:{'one-person-dog':1}}[a.exp]||{});
@@ -122,7 +130,7 @@ function lpDecide(a, dogs, kindOf){
 /* Red flags that come from this person's own answers. */
 function lifeRedFlags(a){
   const f=[];
-  if(a.kids==='young'||a.kids==='older'){
+  if(['young','older','big'].includes(a.kids)){
     f.push("Growls, freezes, or walks away when kids get close, or has ever snapped at a child");
     f.push("Guards food, toys, or his bed. Kids can't always read that warning in time");
   }
@@ -140,7 +148,7 @@ function lifeRedFlags(a){
 /* ---------- THE TAKE-ALONG SHEET'S LINK ----------
    Only quiz codes ride along, after the #, so they never leave the
    person's own browser. No name, no email. */
-const LP_SHEET_KEYS={ k:['kids',['none','older','young']], d:['pets_dogs',['no','yes']], c:['pets_cats',['no','yes']], a:['pets_small',['no','yes']],
+const LP_SHEET_KEYS={ k:['kids',['none','big','older','young']], d:['pets_dogs',['no','yes']], c:['pets_cats',['no','yes']], a:['pets_small',['no','yes']],
   x:['exp',['new','exp','expert']], h:['home_hours',['mostly','partial','away']], y:['housing',['house_yard','house_nofence','apartment','land']], g:['hard_days',['ready','guidance','settled']],
   l:['touch',['hold','lean','near','any']], n:['night',['yes','pat','no']] };
 function lpSheetLink(colors, a){
@@ -157,7 +165,7 @@ function lpReadSheetLink(hash){
 /* "You need a dog who's good with..." in plain words. */
 function lpMustBeOkWith(a){
   const m=[];
-  if(a.kids==='young') m.push('little kids'); else if(a.kids==='older') m.push('school-age kids');
+  if(a.kids==='young') m.push('little kids'); else if(a.kids==='older') m.push('school-age kids'); else if(a.kids==='big') m.push('older kids');
   if(a.pets_dogs==='yes') m.push('another dog');
   if(a.pets_cats==='yes') m.push('a cat');
   if(a.pets_small==='yes') m.push('small animals or livestock');

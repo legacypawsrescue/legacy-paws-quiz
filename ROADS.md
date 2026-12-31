@@ -9,6 +9,7 @@
 
 - The rules are in `roads.js`. Safety first, then color.
 - A dog can fit more people than their color says. That's `LP_DOG_NOTES` in `roads.js` (Piper: cuddlers too). Keep `ALSO` in `waitlist/Code.gs` the same.
+- Piper needs kids to be 12 or older. The age is one number, `LP_BIG_KID` in `roads.js`. Kids 6 to 11 still match dogs who are fine with them.
 - Every ending finishes with the cheat sheet, help with the dog they have, and the way back to us (`beforeYouGo` in `match.html`).
 - Touch (Love on Both Ends) is a note, never a gate. `LP_DOG_NOTES.love` stays empty until somebody has done the petting check on that dog.
 - A dog with no color yet doesn't match anybody until it has one.

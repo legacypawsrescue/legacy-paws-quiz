@@ -37,8 +37,8 @@ var COLORS = {
   'lap-anchor': ['Purple', 'The Lap Anchor'], 'slow-trust-sweetheart': ['Pink', 'The Slow-Trust Sweetheart']
 };
 // Dogs who fit more people than their color says. Same list as LP_DOG_NOTES in roads.js.
-var ALSO = { piper: { fits:['lap-anchor','shadow'], note:"Piper is the perfect couch companion. Invite her up and she's all yours. She just needs to be your only dog." } };
-var OK = { species:['dog','cat','either','other'], kids:['none','older','young'], dogs:['no','yes'], cats:['no','yes'], small:['no','yes'], exp:['new','exp','expert'] };
+var ALSO = { piper: { fits:['lap-anchor','shadow'], bigKids:true, note:"Piper is the perfect couch companion. Invite her up and she's all yours. She just needs to be your only dog." } };
+var OK = { species:['dog','cat','either','other'], kids:['none','big','older','young'], dogs:['no','yes'], cats:['no','yes'], small:['no','yes'], exp:['new','exp','expert'] };
 
 var LIST_TAB = 'Waiting list', HOME_TAB = 'Came home', MAIL_TAB = 'Emails', START_TAB = 'Start here';
 var LIST_COLS = ['Joined','Email','First name','Status','Color','Second color','Looking for','Kids','Dogs','Cats','Small animals','Experience','Partners can see this','Told them about','Would tell them about','Last welcome','Code'];
@@ -233,11 +233,12 @@ function dogs_(){
 function kind_(d){ var e = String(d.emoji || ''); return e.indexOf('\uD83D\uDC31') === 0 ? 'cat' : e.indexOf('\uD83D\uDC3E') === 0 ? 'other' : 'dog'; }
 function safe_(d, r){
   var clash = {
-    young_kids: !(r['Kids'] === 'none' || r['Kids'] === 'older'), kids: r['Kids'] !== 'none',
+    young_kids: !(r['Kids'] === 'none' || r['Kids'] === 'older' || r['Kids'] === 'big'), kids: r['Kids'] !== 'none',
     dogs: r['Dogs'] !== 'no', cats: r['Cats'] !== 'no', small_animals: r['Small animals'] !== 'no'
   };
   var no = (d.not_with || []).map(function(x){ return String(x).trim().toLowerCase().replace(/[\s-]+/g, '_'); }).filter(String);
   for(var i = 0; i < no.length; i++) if(clash[no[i]] !== false) return false;       // a word we don't know counts as no
+  if(ALSO[d.id] && ALSO[d.id].bigKids && r['Kids'] !== 'none' && r['Kids'] !== 'big') return false;      // LP_BIG_KID in roads.js says how old
   return !(d.experienced_only && r['Experience'] !== 'exp' && r['Experience'] !== 'expert');
 }
 function fits_(d, r){
