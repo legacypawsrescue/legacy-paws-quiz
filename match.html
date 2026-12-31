@@ -3,14 +3,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Fit Check | Legacy Paws</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="brand.css">
 </head>
 <body>
 <div class="wrap">
   <div class="brand">
-    <div class="paw">🐾</div>
-    <h1>The Fit Check</h1>
-    <p>Honest matching. Real dogs. The right fit, not just the cutest one.</p>
-    <div class="partner-banner" id="partner-banner"></div>
+    <div id="scene"></div>
+    <div class="words">
+      <h1>The Fit Check</h1>
+      <p>Honest matching. Real dogs. The right fit, not just the cutest one.</p>
+      <div class="partner-banner" id="partner-banner"></div>
+    </div>
   </div>
   <div class="card" id="app"><p class="lead">Loading the dogs...</p></div>
   <div class="crosslink" id="crosslink"></div>
@@ -18,6 +21,8 @@
 
 <script src="archetypes.js"></script>
 <script src="shared.js"></script>
+<script src="roads.js"></script>
+<script src="scene.js"></script>
 <script>
 /* ============================================================
    LEGACY PAWS: MATCH QUIZ
@@ -34,12 +39,17 @@
    its rescue is approved. Partners are approved by Legacy Paws in the
    Partner Rescues tab of the Helper sheet, and only approved partners
    can add dogs. See PARTNERS.md.
+
+   What happens after the last question is decided in roads.js:
+   adoption application, foster application, waiting list, or the
+   sheet to take along. See ROADS.md.
    ============================================================ */
 
 const HOME_RESCUE = 'legacy-paws';
 const params = new URLSearchParams(location.search);
 const SCOPE = (params.get('rescue')||'').trim().toLowerCase() || null;   // null = all rescues
 
+document.getElementById('scene').innerHTML = lpScene();
 const app = document.getElementById('app');
 const go = makeGo(app);
 let STATE = { path:'match', answers:{}, result:null };
@@ -50,6 +60,9 @@ function rescueOf(d){ return RESCUES[d.rescue]; }
 function inScope(d){ return approved(d.rescue); }
 function ownFirst(x,y){ return SCOPE ? (y.rescue===SCOPE)-(x.rescue===SCOPE) : 0; }
 function keep(extra){ const p=new URLSearchParams(); if(SCOPE) p.set('rescue',SCOPE); Object.entries(extra||{}).forEach(([k,v])=>p.set(k,v)); const s=p.toString(); return s?'?'+s:''; }
+
+/* Somebody tapping the link in a waiting list email lands on match.html#me=CODE. */
+let ME = (/^#me=([a-z0-9]{20,80})$/i.exec(location.hash)||[])[1] || null;
 
 /* ---------------- LOAD DOGS ---------------- */
 lpLoadDogs()
@@ -64,6 +77,7 @@ lpLoadDogs()
     paintBanner();
     document.getElementById('crosslink').innerHTML =
       `Struggling with a dog you already have? <a href="help.html${keep()}">Get help with your dog</a>`;
+    if(ME) return comeBack();
     PRESET_INTENT ? gateFlow(PRESET_INTENT) : startScreen();
   })
   .catch(()=>{ app.innerHTML='<p class="lead">The dogs did not load. Please refresh the page.</p>'; });
@@ -216,165 +230,114 @@ function runQuestions(intent, species, speciesText){
   ask();
 }
 
-/* ---------------- MATCH ----------------
-   not_with values in dogs.json:
-     young_kids, kids (any kids), dogs, cats, small_animals
-   experienced_only: true blocks first-time owners. */
-const NOT_WITH = {
-  young_kids:    a=>a.kids==='young',
-  kids:          a=>a.kids==='young'||a.kids==='older',
-  dogs:          a=>a.pets_dogs==='yes',
-  cats:          a=>a.pets_cats==='yes',
-  small_animals: a=>a.pets_small==='yes',
-};
-function dogPasses(d){
-  const a=STATE.answers;
-  if(d.status!=='available' || !inScope(d) || !wants(speciesOf(d))) return false;
-  for(const k of d.not_with){ if(NOT_WITH[k] && NOT_WITH[k](a)) return false; }
-  if(d.experienced_only && a.exp==='new') return false;
-  return true;
-}
+/* ---------------- WHO'S HERE ----------------
+   Who is safe, who fits, and which road comes next live in roads.js. */
+function hereToday(){ return DOGS.filter(d=>d.status==='available' && inScope(d) && wants(speciesOf(d))); }
 
-/* ---------------- ARCHETYPE FIT ----------------
-   Gates decide who is SAFE. This decides who FITS. Scores the person's
-   answers against the eight dog archetypes, then sorts the safe dogs so
-   the best-fitting archetype comes first. */
-function personArchetypes(a){
-  const s={}; ARCHETYPE_KEYS.forEach(k=>s[k]=0);
-  const add=o=>{ for(const k in o) s[k]+=o[k]; };
-  add({low:{'lap-anchor':2,'porch-sitter':2}, med:{'family-glue':1,'shadow':1}, high:{'trail-buddy':2,'backyard-romper':2}}[a.energy]||{});
-  if(a.kids==='young'||a.kids==='older') add({'family-glue':2,'one-person-dog':-2,'slow-trust-sweetheart':-1});
-  if(a.kids==='none') add({'one-person-dog':1});
-  if(a.pets_dogs==='yes') add({'family-glue':1});
-  add({new:{'slow-trust-sweetheart':-1,'one-person-dog':-1}, expert:{'one-person-dog':1}}[a.exp]||{});
-  add({mostly:{'shadow':2,'lap-anchor':1}, partial:{'family-glue':1,'slow-trust-sweetheart':1}, away:{'shadow':-3,'porch-sitter':1,'family-glue':1}}[a.home_hours]||{});
-  add({house_yard:{'backyard-romper':2}, house_nofence:{'trail-buddy':1}, apartment:{'lap-anchor':2,'backyard-romper':-1}, land:{'trail-buddy':2,'backyard-romper':1}}[a.housing]||{});
-  add({lots:{'trail-buddy':2}, walks:{'backyard-romper':1,'family-glue':1}, quiet:{'porch-sitter':2,'lap-anchor':1}}[a.outside]||{});
-  add({shadow:{'shadow':3,'one-person-dog':1}, adventure:{'trail-buddy':3}, calm:{'porch-sitter':2,'lap-anchor':2}, soft:{'slow-trust-sweetheart':3}}[a.bond]||{});
-  add({ready:{'slow-trust-sweetheart':2}, guidance:{'slow-trust-sweetheart':1}, settled:{'family-glue':1,'porch-sitter':1,'slow-trust-sweetheart':-2}}[a.hard_days]||{});
-  return s;
-}
-
-function archetypeBlock(top, second, noMatch){
-  const A=ARCHETYPES[top], B=ARCHETYPES[second];
-  return el(`<div class="foundation" style="background:#f2fafb;border:1px solid var(--line);">
-    <h4>${noMatch?'The kind of dog to look for':'The kind of dog that fits your life'}</h4>
-    <div style="font-size:18px;font-weight:700;color:var(--navy);margin:2px 0 4px;">${A.name}</div>
-    <p style="font-style:italic;margin-bottom:6px;">${A.scene}</p>
-    <p>${A.fit}</p>
-    <div style="margin-top:12px;">${rainbowBlock(top,'person')}</div>
-    <p style="margin-top:8px;color:var(--muted);">A close second for you: <b>${B.name}</b>. ${B.scene}</p>
-    ${noMatch?`<p style="margin-top:8px;">Wherever you end up meeting dogs, here or anywhere else, this is what to look for. Ask how the dog acts day to day, not just how they look.</p>`:''}
-  </div>`);
-}
-
-/* ---------------- WHAT TO LOOK FOR + RED FLAGS ----------------
-   Shown on every result, so people know how to choose well
-   wherever they end up meeting dogs. Red flags come from the
-   archetype AND from this person's own answers. */
-function lifeRedFlags(a){
-  const f=[];
-  if(a.kids==='young'||a.kids==='older'){
-    f.push("Growls, freezes, or walks away when kids get close, or has ever snapped at a child");
-    f.push("Guards food, toys, or his bed. Kids can't always read that warning in time");
-  }
-  if(a.pets_cats==='yes') f.push("Stares hard at cats, lunges, or can't be called away from one. Ask if he has actually lived with a cat, not just that he seemed fine near one");
-  if(a.pets_dogs==='yes') f.push("Stiff, tall greetings, raised hackles, or lunging at dogs on leash. Ask for a meeting with your dog before you commit");
-  if(a.pets_small==='yes') f.push("Fixates on or chases chickens, rabbits, or squirrels");
-  if(a.exp==='new') f.push("Any bite history, or the rescue says he needs an experienced handler. That's not a no forever, it's a not yet");
-  if(a.home_hours==='away') f.push("Panics, howls, or destroys things when he's left alone");
-  if(a.housing==='apartment') f.push("Barks at every sound, or needs hours of hard exercise to settle");
-  if(a.housing==='house_nofence') f.push("Known for running off or bolting out of doors, since there's no fence to catch him");
-  if(a.hard_days==='settled') f.push("Brand new to rescue with no known history. Look for a dog who has spent real time in a foster home, so someone can tell you who he is");
-  return f;
-}
-
-function lookElsewhereBlock(top, a){
-  const A=ARCHETYPES[top];
-  const reds=[...new Set(lifeRedFlags(a).concat(A.redFlags))];
-  const li=x=>`<li style="margin:0 0 6px 18px;font-size:14px;">${esc(x)}</li>`;
+/* ---------------- PIECES OF THE ENDING ---------------- */
+function colorBlock(top, second){
+  const c=RAINBOW[top], A=ARCHETYPES[top], c2=RAINBOW[second], B=ARCHETYPES[second];
   return el(`<div>
-    <div class="gap ok">
-      <h4>What to look for in your dog, here or anywhere</h4>
-      <div class="clash">Signs a dog is truly ${A.name}</div>
-      <ul>${A.lookFor.map(li).join('')}</ul>
-      <p class="step-txt" style="margin-top:8px;">Watch how a dog acts more than how he looks. Ask to see him somewhere other than a kennel, because stress hides who a dog really is.</p>
-    </div>
-    <div class="gap">
-      <h4>Red flags: dogs who wouldn't be a fair match for your life</h4>
-      <p class="step-txt" style="margin-bottom:10px;">A dog who shows these isn't a bad dog. Dogs are just like people. Each one is unique and does best in certain homes, and these are signs he needs a different one.</p>
-      <ul>${reds.map(li).join('')}</ul>
-      <div class="backfire"><b>Red flags in the rescue, not the dog:</b> they can't tell you how he does with kids, cats, or other dogs and just say he'll be fine. They push you to decide today. Or there's no plan for him if it doesn't work out. A good rescue would rather take a dog back than have him passed along or lost.</div>
-    </div>
+    <div class="mycolor" style="background:${c.hex};color:${c.text};">${rainbowSymbol(top,44)}
+      <div><div class="small">Your color</div><div class="big">${c.color}. ${A.name}.</div></div></div>
+    <p style="margin-bottom:6px;">${A.scene}</p>
+    <p style="margin-bottom:18px;">Your close second is <b>${c2.color}</b>, ${B.name}.</p>
   </div>`);
 }
 
-function dogCard(d, adopted){
-  const r=rescueOf(d);
+/* What to look for, kept for the match page behind a tap. The sheet has it too. */
+function lookForBlock(top, a){
+  const A=ARCHETYPES[top], reds=[...new Set(lifeRedFlags(a).concat(A.redFlags))];
+  const li=x=>`<li style="margin:0 0 6px 18px;">${esc(x)}</li>`;
+  return el(`<div>
+    <div class="gap ok"><h4>Signs a dog is truly ${A.name}</h4><ul>${A.lookFor.map(li).join('')}</ul></div>
+    <div class="gap"><h4>Signs he needs a different home than yours</h4>
+      <p class="step-txt" style="margin-bottom:10px;">None of this makes him a bad dog.</p><ul>${reds.map(li).join('')}</ul></div>
+  </div>`);
+}
+
+function dogCard(d, kind){          // kind: 'apply', 'adopted' or 'foster'
+  const r=rescueOf(d)||{};
   const showRescue = d.rescue!==(SCOPE||HOME_RESCUE);
-  const arch = ARCHETYPES[d.archetype];
-  const why = d.why || (arch ? arch.fit : '');
-  const card = el(`<div class="match"${adopted?' style="border-left-color:var(--teal);background:#f2fafb;"':''}>
+  const arch = ARCHETYPES[d.archetype], c=RAINBOW[d.archetype];
+  const why = d.why || (arch ? arch.fit : ''), note=(LP_DOG_NOTES[d.id]||{}).note;
+  const other = kind==='apply' && note && arch && lpRank(d,lpColors(STATE.answers))===2;
+  return el(`<div class="match">
     ${d.photo?`<img class="dogpic" src="${esc(d.photo)}" alt="${esc(d.name)}">`:''}
-    <h4>${esc(d.emoji||'🐶')} ${esc(d.name)}${adopted?' <span style="font-size:12px;color:var(--teal);font-weight:700;">ADOPTED</span>':''}</h4>
-    ${arch&&!adopted?`<div class="rescue-tag" style="background:#e8f7f8;">${RAINBOW[d.archetype]?`<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${RAINBOW[d.archetype].hex};border:1px solid #1E0E0E;vertical-align:-1px;margin-right:5px;"></span>${RAINBOW[d.archetype].color} collar · `:''}${arch.name}</div> `:''}${showRescue&&!adopted?`<div class="rescue-tag">Cared for by ${esc(r.name)}</div>`:''}
-    ${!adopted&&d.strong?`<div class="why" style="color:var(--teal);">A strong fit for the life you described</div>`:''}
-    ${!adopted&&why?`<div class="why">Why you: ${esc(why)}</div>`:''}
+    <h4>${esc(d.emoji||'🐶')} ${esc(d.name)}${kind==='adopted'?' <span class="rescue-tag" style="margin:0 0 0 6px;">Adopted</span>':''}</h4>
+    ${arch&&kind!=='adopted'?`<div class="rescue-tag">${c?`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${c.hex};border:1px solid #1E0E0E;vertical-align:-1px;margin-right:5px;"></span>${c.color} · `:''}${arch.name}</div> `:''}${showRescue&&kind!=='adopted'?`<div class="rescue-tag">Cared for by ${esc(r.name)}</div>`:''}
+    ${kind==='apply'&&why?`<div class="why">Why you: ${esc(why)}</div>`:''}
+    ${note&&kind!=='adopted'?`<p style="font-weight:700;margin-bottom:8px;">${esc(note)}</p>`:''}
     <p>${esc(d.story)}</p>
-    ${!adopted?`<button class="btn interest-btn" data-dog="${esc(d.id)}" style="margin-top:12px;padding:10px 20px;font-size:14px;">I'm interested in ${esc(d.name)}</button>`:''}
+    ${other?`<p style="margin-top:8px;">You came up ${RAINBOW[lpColors(STATE.answers)[0]].color} and ${esc(d.name)} is ${c.color}. We matched you anyway, because ${esc(d.name)} loves to cuddle. Plan on good walks too.</p>`:''}
+    ${kind==='apply'?`<a class="btn full" data-apply="${esc(d.id)}" href="${esc(applyUrl())}" target="_top" style="text-decoration:none;margin-top:14px;">I want to meet ${esc(d.name)}</a>`:''}
   </div>`);
-  return card;
 }
 
-/* ---------------- NEXT STEP: THE APPLICATION ----------------
-   Everyone gets sent to an application, matches or not.
-   Adopt  -> foster-to-adopt application
-   Foster -> foster application
-   Applications always go through Legacy Paws, including for partner
-   dogs, because Legacy Paws makes every match. URLs live in dogs.json
+/* ---------------- THE TWO APPLICATIONS ----------------
+   Applications always go through Legacy Paws, including for partner dogs,
+   because Legacy Paws makes every match. The links live with the rescues
    (rescues.legacy-paws.foster_to_adopt_url / foster_url). */
-let INTERESTED=[];
-function appInfo(){
-  const lp=RESCUES[HOME_RESCUE]||{};
-  return STATE.answers.intent==='foster'
-    ? { url: lp.foster_url || 'https://www.legacypawsrescue.org/foster', label:'Start my foster application',
-        title:'Your next step: the foster application',
-        body: "Fill it out now, even if none of our dogs is the right fit today. Fosters are who we call the moment a dog needs a safe place to land, and we'll reach out when one fits your home." }
-    : { url: lp.foster_to_adopt_url || lp.adopt_url, label:'Start my foster-to-adopt application',
-        title:'Your next step: the foster-to-adopt application',
-        body: `With foster-to-adopt, ${wants('dog')?'the dog comes':'they come'} home with you for a 14-day trial first, so you both get to find out if it's truly right before anything is final. Fill it out now, even if nobody is the right fit today. When one arrives who fits your life, you'll already be on our list and we'll reach out.` };
+const lpInfo = ()=>RESCUES[HOME_RESCUE]||{};
+const applyUrl = ()=>lpInfo().foster_to_adopt_url || lpInfo().adopt_url || 'https://www.legacypawsrescue.org/foster-to-adopt';
+const fosterUrl = ()=>lpInfo().foster_url || 'https://www.legacypawsrescue.org/foster';
+const named = d=>d.name+(d.rescue!==HOME_RESCUE?' ('+(RESCUES[d.rescue]||{}).name+')':'');
+function recordApply(report, dogs){
+  lpRecord(Object.assign({}, report, { path:'match',
+    tags:['quiz','match','application-click','intent:'+STATE.answers.intent].concat(dogs.map(d=>'interested:'+d.id)).concat(SCOPE?['via:'+SCOPE]:[]),
+    resultLabel:'WENT TO '+(STATE.answers.intent==='foster'?'FOSTER':'FOSTER-TO-ADOPT')+' APPLICATION | Interested in: '+(dogs.map(named).join(', ')||'no specific dog')+' | '+report.resultLabel,
+    interestedIn:dogs.map(d=>d.name), intent:STATE.answers.intent }));
 }
+const andList = a=>a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' or '+a[a.length-1];
 
-function applicationBlock(reportFields){
-  const A=appInfo();
-  const box=el(`<div class="capture" id="apply" style="border-color:var(--teal);background:#f2fafb;">
-    <h3>${A.title}</h3>
-    <p>${A.body}</p>
-    <p id="apply-dogs" style="font-weight:600;color:var(--navy);display:none;"></p>
-    <a class="btn full" id="apply-btn" href="${esc(A.url)}" target="_top" style="text-decoration:none;">${A.label}</a>
-    <div class="privacy">No obligation. Applying just lets us get to know you.</div>
+/* ---------------- THE WAITING LIST ----------------
+   Email, and a first name if they want. That's all we ask for. Who lives in
+   the house and their two colors come from the quiz, so we only write when
+   somebody is safe for all of them. Rows go to the waiting list script
+   (WAITLIST_API in shared.js). If it can't be reached they still land in the
+   Wix quiz leads, tagged waiting-list, so nobody gets lost. */
+const EMAIL_OK=/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/;
+function waitBlock(res, report, main){
+  const a=STATE.answers, dogs=wants('dog'), c=RAINBOW[res.colors[0]];
+  const kind = dogs ? `a ${c.color} dog` : 'somebody';
+  if(ME) return el(`<div class="capture"><h3>You're still on the list.</h3><p>Nothing to do. We'll write again when somebody else comes in who fits. <a href="list.html#me=${ME}">Change or leave the list</a></p></div>`);
+  const box=el(`<div class="capture${main?' main':''}" id="wait">
+    <h3>Tell me when ${kind} comes in</h3>
+    <p>We'll email you when ${dogs?'your kind of dog':'one'} shows up who's safe for everybody in your house. You don't have to keep checking.</p>
+    <div class="err" id="w-err" role="alert"></div>
+    <input id="w-email" type="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" maxlength="120">
+    <input id="w-name" type="text" placeholder="First name (optional)" aria-label="First name, optional" autocomplete="given-name" maxlength="40">
+    <div class="trap" aria-hidden="true"><input id="w-site" type="text" tabindex="-1" autocomplete="off"></div>
+    <label class="optin"><input id="w-share" type="checkbox">
+      <span>Our approved partner rescues can see my email and answers too, in case they have my dog first.</span></label>
+    <button class="btn full" id="w-send">Put me on the list</button>
+    <div class="privacy">We keep your email, your ${dogs?'colors':'answers'} and who lives in your house. That's it, and we never sell it. Want off? Use the link in our emails, or write info@legacypawsrescue.org.</div>
   </div>`);
-  box.querySelector('#apply-btn').addEventListener('click',()=>{
-    const names=INTERESTED.map(d=>d.name+(d.rescue!==HOME_RESCUE?' ('+(RESCUES[d.rescue]||{}).name+')':''));
-    lpRecord(Object.assign({}, reportFields, { path:'match',
-      tags:['quiz','match','application-click','intent:'+STATE.answers.intent].concat(INTERESTED.map(d=>'interested:'+d.id)).concat(SCOPE?['via:'+SCOPE]:[]),
-      resultLabel:'WENT TO '+(STATE.answers.intent==='foster'?'FOSTER':'FOSTER-TO-ADOPT')+' APPLICATION | Interested in: '+(names.join(', ')||'no specific dog')+' | '+reportFields.resultLabel,
-      interestedIn:names, intent:STATE.answers.intent }));
-  });
+  const $=q=>box.querySelector(q), err=$('#w-err');
+  $('#w-send').onclick=()=>{
+    const email=$('#w-email').value.trim(), name=$('#w-name').value.trim(), share=$('#w-share').checked;
+    if(!EMAIL_OK.test(email)){ err.textContent='That email doesn\'t look right. Try it again?'; err.style.display='block'; return; }
+    err.style.display='none';
+    const btn=$('#w-send'); btn.disabled=true; btn.textContent='Saving...';
+    const row={ action:'join', email, name, share, trap:$('#w-site').value, species:a.species, top:res.colors[0], second:res.colors[1],
+                kids:a.kids, dogs:a.pets_dogs, cats:a.pets_cats, small:a.pets_small, exp:a.exp };
+    const wix=()=>lpSend(Object.assign({}, report, { email, name, path:'match', shareWithPartners:share,
+      tags:['quiz','match','waiting-list',share?'share-partners:yes':'share-partners:no','intent:adopt','archetype:'+res.colors[0]],
+      resultLabel:'WAITING LIST | Share with partner rescues: '+(share?'YES, checked '+new Date().toISOString().slice(0,10):'NO')+' | '+report.resultLabel, intent:'adopt' }));
+    lpWaitlist(row).catch(wix).then(()=>{
+      box.innerHTML=`<div class="ok" role="status">You're on the list${name?', '+esc(name):''}.</div>
+        <p style="text-align:center;margin:4px 0 12px;">While you wait, here's our free Dog Parent Cheat Sheet. It's the stuff we wish everybody knew on day one.</p>
+        <a class="btn full second" href="${CHEAT_SHEET_URL}" target="_blank" rel="noopener" style="text-decoration:none;">Open the cheat sheet</a>`;
+    }).catch(()=>{ btn.disabled=false; btn.textContent='Try again'; err.textContent='That didn\'t save. Try it one more time?'; err.style.display='block'; });
+  };
   return box;
 }
 
-function showInterested(){
-  const p=document.getElementById('apply-dogs'); if(!p) return;
-  if(!INTERESTED.length){ p.style.display='none'; return; }
-  p.textContent='On your application, tell us you\'re interested in '+INTERESTED.map(d=>d.name).join(' and ')+'.';
-  p.style.display='block';
-}
-
-function notReadyBlock(reportFields, noMatch){
+/* For people who matched (or want to foster) and aren't ready to apply. */
+function notReadyBlock(reportFields, dogs){
   const box=el(`<div class="capture" id="notready">
     <h3>Not ready to apply yet?</h3>
-    <p>That's okay. Leave your email and we'll send your free <strong>Dog Parent Cheat Sheet</strong>${noMatch?", and let you know when a dog arrives who fits your life":""}. No pressure, ever.</p>
+    <p>That's okay. Leave your email and we'll send your free <strong>Dog Parent Cheat Sheet</strong>. No pressure, ever.</p>
     <div class="err" id="nr-err">Please enter a valid email.</div>
     <input id="nr-name" type="text" placeholder="First name (optional)" autocomplete="given-name">
     <input id="nr-email" type="email" placeholder="you@email.com" autocomplete="email">
@@ -391,11 +354,11 @@ function notReadyBlock(reportFields, noMatch){
     const err=box.querySelector('#nr-err');
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err.style.display='block'; return; }
     err.style.display='none';
-    const names=INTERESTED.map(d=>d.name);
+    const names=dogs.map(d=>d.name);
     const contact=subscribeFields(Object.assign({}, reportFields, { email, name, phone, shareWithPartners:share, path:'match',
       details: shareLine+' | '+reportFields.details,
-      tags:['quiz','match','not-ready-yet',share?'share-partners:yes':'share-partners:no','intent:'+STATE.answers.intent].concat(INTERESTED.map(d=>'interested:'+d.id)).concat(SCOPE?['via:'+SCOPE]:[]),
-      resultLabel:'NOT READY TO APPLY YET ('+STATE.answers.intent+') | '+shareLine+' | Interested in: '+(names.join(', ')||'no specific dog')+' | '+reportFields.resultLabel,
+      tags:['quiz','match','not-ready-yet',share?'share-partners:yes':'share-partners:no','intent:'+STATE.answers.intent].concat(dogs.map(d=>'matched:'+d.id)).concat(SCOPE?['via:'+SCOPE]:[]),
+      resultLabel:'NOT READY TO APPLY YET ('+STATE.answers.intent+') | '+shareLine+' | Matched with: '+(names.join(', ')||'no specific dog')+' | '+reportFields.resultLabel,
       interestedIn:names, intent:STATE.answers.intent, scope:SCOPE||'all' }), true);
     const btn=box.querySelector('#nr-send'); btn.textContent='Saving...'; btn.disabled=true;
     lpSend(contact).then(()=>{ box.innerHTML=cheatSheetDelivered(name); })
@@ -404,78 +367,131 @@ function notReadyBlock(reportFields, noMatch){
   return box;
 }
 
-function wireInterestButtons(passing){
-  app.querySelectorAll('.interest-btn').forEach(b=>b.onclick=()=>{
-    const d=passing.find(x=>x.id===b.dataset.dog);
-    if(d && !INTERESTED.includes(d)) INTERESTED.push(d);
-    b.textContent='Added ✓';
-    showInterested();
-    const box=document.getElementById('apply');
-    if(box) box.scrollIntoView({behavior:'smooth', block:'start'});
-  });
+/* ---------------- THE SHEET TO TAKE ALONG ---------------- */
+function sheetBlock(res, main){
+  const dog=ARCHETYPES[res.colors[0]].name;
+  return el(`<div class="capture${main?' main':''}" id="sheet">
+    <h3>${main?'Take this with you and go find your dog':'Can\'t wait? Take this with you'}</h3>
+    <p>There are good dogs in shelters all over, and yours might be in one of them today. This sheet has how to spot ${dog}, what to ask, and when to walk away. There's a little card for your wallet too.</p>
+    <a class="btn full${main?'':' second'}" id="sheet-btn" href="${esc(lpSheetLink(res.colors, STATE.answers))}" target="_blank" rel="noopener" style="text-decoration:none;">Get my sheet</a>
+    <p style="margin:14px 0 0;">Find your dog somewhere else? We'll still stay beside you. <a href="list.html" target="_blank" rel="noopener">Tell us when your dog comes home</a></p>
+  </div>`);
+}
+
+/* ---------------- WHO'S HERE, AND WHY NOT YOU TWO ---------------- */
+function whyNotBlock(res){
+  if(!res.others.length) return null;
+  const talk=` <a href="${BOOK_30}" target="_blank" rel="noopener">Think we got it wrong? Come talk to us.</a>`;
+  let open=false;
+  const rows=res.others.map(r=>{
+    const n=esc(r.dog.name), arch=ARCHETYPES[r.dog.archetype], c=RAINBOW[r.dog.archetype];
+    if(r.blockers.length) return `<li><b>${n}</b> ${esc(r.blockers.join('. Also '))}.</li>`;
+    open=true;
+    if(r.noColor) return `<li><b>${n}</b> would be safe at your house, but we're still getting to know ${n}.</li>`;
+    return `<li><b>${n}</b> would be safe at your house, but ${n} is ${c.color}, ${arch.name}. ${esc(arch.fit)}</li>`;
+  }).join('');
+  return el(`<details class="more"><summary>Who's here today, and why we didn't match you</summary><ul class="whynot">${rows}</ul>${open?`<p>${talk}</p>`:''}</details>`);
+}
+
+/* ---------------- COMING BACK FROM AN EMAIL ----------------
+   Houses change, so we ask before anybody sees an application. */
+const HOUSE={ kids:{none:'Adults only',older:'Older kids, school age and up',young:'Little kids under 6'}, pets_dogs:{no:'No other dogs',yes:'One or more dogs'},
+  pets_cats:{no:'No cats',yes:'One or more cats'}, pets_small:{no:'No small animals or livestock',yes:'Small animals or livestock'},
+  exp:{new:'First dog, or newer to dogs',exp:'Comfortable with dogs',expert:'Very experienced with strong-willed dogs'} };
+function comeBack(){
+  const over=()=>{ ME=null; startScreen(); };
+  app.innerHTML='<p class="lead">One second, finding you...</p>';
+  lpWaitlist({ action:'me', me:ME }).then(r=>{
+    const a={ intent:'adopt', species:WANT[r.species]?r.species:'dog', kids:r.kids, pets_dogs:r.dogs, pets_cats:r.cats, pets_small:r.small, exp:r.exp, top:r.top, second:r.second };
+    if(!Object.entries(HOUSE).every(([k,v])=>v[a[k]])) return over();
+    go(()=>{
+      const box=el(`<div><h2>Hey${r.name?' '+esc(r.name):''}! Is this still your house?</h2>
+        <ul class="house">${Object.entries(HOUSE).map(([k,v])=>`<li>${v[a[k]]}</li>`).join('')}</ul>
+        <button class="btn full" id="same">Yep, still us</button>
+        <button class="btn full second" id="changed" style="margin-top:10px;">Something changed</button></div>`);
+      box.querySelector('#same').onclick=()=>{ STATE.answers=a; STATE.text={}; Object.entries(HOUSE).forEach(([k,v])=>{ STATE.text[k]=v[a[k]]; }); ending(true); };
+      box.querySelector('#changed').onclick=()=>{ ME=null; gateFlow('adopt'); };
+      app.appendChild(box);
+    });
+  }).catch(over);
 }
 
 const ANIMALS = ()=>({dog:'dogs',cat:'cats',either:'dogs and cats',other:'pets'})[STATE.answers.species]||'dogs';
-function matchDogs(){
-  const pScores=personArchetypes(STATE.answers);
-  const ranked=ARCHETYPE_KEYS.slice().sort((x,y)=>pScores[y]-pScores[x]);
-  const topArch=ranked[0], secondArch=ranked[1];
-  STATE.answers.archetype=topArch;
-  const passing=DOGS.filter(dogPasses)
-    .map(d=>Object.assign({}, d, {fit: d.archetype in pScores ? pScores[d.archetype] : -99,
-                                  strong: d.archetype===topArch || d.archetype===secondArch}))
-    .sort((x,y)=>ownFirst(x,y) || y.fit-x.fit);
-  const adopted=DOGS.filter(d=>d.status==='adopted' && inScope(d) && wants(speciesOf(d))).sort(ownFirst);
-  STATE.result={type:STATE.path, dogs:passing.map(d=>d.id)};
-  INTERESTED=[];
+function ending(back){
+  const a=STATE.answers, dogs=wants('dog');
+  const res=lpDecide(a, hereToday(), speciesOf), [top,second]=res.colors;
+  res.fits.sort(ownFirst);
+  a.archetype=top; STATE.result={ type:STATE.path, road:res.road, dogs:res.fits.map(d=>d.id) };
 
   // Everything Legacy Paws needs to see, in plain words.
-  const matchedNames = passing.map(d=>d.name+(d.rescue!==HOME_RESCUE?' ('+(RESCUES[d.rescue]||{}).name+')':''));
-  const answersText = readableAnswers(STATE.text);
-  const summary = (wants('dog') ? 'Archetype: '+ARCHETYPES[topArch].name+' (close second: '+ARCHETYPES[secondArch].name+') | ' : 'Looking for: '+ANIMALS()+' | ')
-    + 'Matched '+ANIMALS()+': '+(matchedNames.join(', ')||'none right now')
-    + ' | Answers: '+answersText;
-  const intentLabel = STATE.answers.intent==='foster' ? 'Wants to FOSTER' : 'Wants to ADOPT (foster-to-adopt)';
-  const reportFields = { resultLabel: intentLabel+' | '+summary, intent: STATE.answers.intent, details: answersText, archetype: topArch,
-                         archetypeName: ARCHETYPES[topArch].name, matchedDogs: matchedNames,
-                         matchedRescues: [...new Set(passing.map(d=>d.rescue))] };
-  lpRecord(Object.assign({ path:'match', tags:['quiz','match','anonymous','intent:'+STATE.answers.intent,'archetype:'+topArch]
-    .concat(passing.map(d=>'dog:'+d.id)).concat(SCOPE?['via:'+SCOPE]:[]), scope: SCOPE||'all' }, reportFields));
+  const fitNames=res.fits.map(named), answersText=readableAnswers(STATE.text);
+  const report={ intent:a.intent, details:answersText, archetype:top, archetypeName:ARCHETYPES[top].name, matchedDogs:fitNames,
+    matchedRescues:[...new Set(res.fits.map(d=>d.rescue))],
+    resultLabel:(a.intent==='foster'?'Wants to FOSTER':'Wants to ADOPT (foster-to-adopt)')+' | '
+      +(dogs?'Archetype: '+ARCHETYPES[top].name+' (close second: '+ARCHETYPES[second].name+') | ':'Looking for: '+ANIMALS()+' | ')
+      +'Matched '+ANIMALS()+': '+(fitNames.join(', ')||'none right now')+' | Answers: '+answersText };
+  if(!back) lpRecord(Object.assign({ path:'match', scope:SCOPE||'all', tags:['quiz','match','anonymous','intent:'+a.intent,'road:'+res.road,'archetype:'+top]
+    .concat(res.fits.map(d=>'dog:'+d.id)).concat(SCOPE?['via:'+SCOPE]:[]) }, report));
 
-  const restart=()=>{ const r=el(`<button class="btn ghost restart">Start over</button>`); r.onclick=startScreen; return r; };
-
+  const put=x=>x&&app.appendChild(x);
   go(()=>{
-    if(!passing.length){
-      app.appendChild(el(`<div>
-        <h2>Let's talk first.</h2>
-        <p class="lead">Based on your home, none of the ${ANIMALS()} available right now would be a safe, honest fit. That's not a no to you. It often just means timing, and the right one isn't here yet. Apply anyway, and we'll reach out the moment one arrives who fits.</p>
-      </div>`));
-      if(wants('dog')) app.appendChild(archetypeBlock(topArch, secondArch, true));
-      app.appendChild(applicationBlock(reportFields));
-      app.appendChild(notReadyBlock(reportFields, true));
-      if(wants('dog')) app.appendChild(lookElsewhereBlock(topArch, STATE.answers));
-      if(adopted.length){
-        const sb=el(`<div><p class="lead" style="color:var(--muted);margin:16px 0 10px;">And so you know the wait is worth it, here's how it goes when it works:</p></div>`);
-        adopted.forEach(d=>sb.appendChild(dogCard(d,true)));
-        app.appendChild(sb);
-      }
-      app.appendChild(el(ANON_NOTE)); app.appendChild(restart());
-      return;
-    }
-    app.appendChild(el(`<div><h2>Here's who could be your match</h2>
-      <p class="lead">Honest matches only. These are the ${ANIMALS()} who'd be safe and happy in the home you described, with the best fit for your life first.</p></div>`));
-    if(wants('dog')) app.appendChild(archetypeBlock(topArch, secondArch, false));
-    passing.forEach(d=>app.appendChild(dogCard(d,false)));
-    app.appendChild(applicationBlock(reportFields));
-    app.appendChild(notReadyBlock(reportFields, false));
-    if(wants('dog')){
-      app.appendChild(el(`<p class="lead" style="margin:22px 0 8px;">Whether one of these dogs is yours or you keep looking, here's how to choose well.</p>`));
-      app.appendChild(lookElsewhereBlock(topArch, STATE.answers));
-    }
-    adopted.forEach(d=>app.appendChild(dogCard(d,true)));
-    app.appendChild(el(ANON_NOTE)); app.appendChild(restart());
-    wireInterestButtons(passing);
+    if(res.road==='foster') fosterEnding(res, report, put);
+    else if(res.road==='apply') applyEnding(res, report, put);
+    else noMatchEnding(res, report, put);
+    put(el(ANON_NOTE));
+    const r=el(`<button class="btn ghost restart">Start over</button>`); r.onclick=()=>{ ME=null; startScreen(); }; put(r);
   });
+}
+const matchDogs=()=>ending(false);
+
+/* ROAD 1: somebody here fits. The application, with that dog's name on it. */
+function applyEnding(res, report, put){
+  const names=res.fits.map(d=>d.name), one=names.length===1;
+  put(el(`<div><h2>${one?`We think you and ${esc(names[0])} should meet.`:'We think you should meet these guys.'}</h2>
+    <p class="lead">${one?`${esc(names[0])} is`:'They\'re'} safe with everybody in your house, and the way you live fits.</p></div>`));
+  res.fits.forEach(d=>put(dogCard(d,'apply')));
+  put(el(`<div class="capture" id="apply"><h3>What happens next</h3>
+    <p>That button opens our application. It's how we get to know you, so we can look at the two of you together. When it asks which one fits best, pick the first one and put in ${esc(andList(names))}.</p>
+    <p style="margin:0;">If it's a yes all the way around, ${one?esc(names[0]):'your match'} comes home with you for 14 days first. You both get to find out if it's right.</p></div>`));
+  app.querySelectorAll('[data-apply]').forEach(b=>b.addEventListener('click',()=>recordApply(report, res.fits.filter(d=>d.id===b.dataset.apply))));
+  const more=el(`<details class="more"><summary>Not ready yet? ${wants('dog')?'Here\'s your color, and what to look for':'That\'s okay'}</summary></details>`);
+  if(wants('dog')){ more.appendChild(colorBlock(...res.colors)); more.appendChild(lookForBlock(res.colors[0], STATE.answers)); more.appendChild(sheetBlock(res,false)); }
+  if(!ME) more.appendChild(notReadyBlock(report, res.fits));
+  put(more); happyBlock(put);
+}
+
+/* ROAD 2: fostering. Always the foster application, and never the adoption one. */
+function fosterEnding(res, report, put){
+  const names=res.safe.map(d=>d.name);
+  put(el(`<div><h2>You want to foster? Yes please.</h2>
+    <p class="lead">Every dog we take in needs a house to go to first. When we don't have one, we have to say no.</p></div>`));
+  put(el(`<div class="capture main" id="foster"><h3>Your next step</h3>
+    <p>${names.length?`${esc(names.join(' and '))} would be safe at your house right now, so put that on the form. If somebody else needs you first, we'll call.`:`Nobody here today is safe with everybody in your house. Fill it out anyway, because fosters are who we call when the next one needs a place to land.`}</p>
+    <a class="btn full" id="foster-btn" href="${esc(fosterUrl())}" target="_top" style="text-decoration:none;">Start my foster application</a></div>`));
+  document.getElementById('foster-btn').addEventListener('click',()=>recordApply(report, res.safe));
+  if(res.safe.length){ put(el('<h3 style="margin-top:22px;">Who you could be helping</h3>')); res.safe.forEach(d=>put(dogCard(d,'foster'))); }
+  const more=el(`<details class="more"><summary>Not ready to foster yet?</summary></details>`);
+  more.appendChild(notReadyBlock(report, res.safe)); put(more); happyBlock(put);
+}
+
+/* ROADS 3 AND 4: nobody here fits. No application on this screen, on purpose. */
+function noMatchEnding(res, report, put){
+  const dogs=wants('dog'), now=res.road==='sheet' && dogs;
+  put(el(`<div><h2>Your ${dogs?'dog':'match'} isn't here yet.</h2>
+    <p class="lead">We checked everybody we have today, and nobody's the right one for your house. We'd rather tell you that than talk you into the wrong ${dogs?'dog':'one'}.</p></div>`));
+  if(dogs) put(colorBlock(...res.colors));
+  if(now) put(sheetBlock(res,true));
+  put(waitBlock(res, report, !now));
+  if(dogs && !now) put(sheetBlock(res,false));
+  put(whyNotBlock(res)); happyBlock(put);
+}
+
+/* Dogs who already went home. */
+function happyBlock(put){
+  const home=DOGS.filter(d=>d.status==='adopted' && inScope(d) && wants(speciesOf(d))).sort(ownFirst);
+  if(!home.length) return;
+  const more=el(`<details class="more"><summary>Who already found their people</summary></details>`);
+  home.forEach(d=>more.appendChild(dogCard(d,'adopted'))); put(more);
 }
 </script>
 </body></html>

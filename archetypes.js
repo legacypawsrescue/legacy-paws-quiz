@@ -31,7 +31,7 @@ const ARCHETYPES = {
     name: 'The Trail Buddy',
     scene: 'Needs the long hike, the run, the job. Genuinely lit up outdoors.',
     traits: 'High energy, athletic, needs real purpose and output, not just a yard.',
-    fit: 'Active, outdoorsy people who want a true partner, not a couch companion.',
+    fit: "Active, outdoorsy people who want a true partner. Some of these dogs love the couch too, once they've had their miles.",
     lookFor: ["Has real stamina and bounces back fast after a long walk", "Stays curious and steady in new places, new sounds, and new smells", "Checks in with you outside instead of tuning you out", "Ask: has he been hiked? How is his recall? How does he do with wildlife and dogs on the trail?"],
     redFlags: ["Panics in new places or falls apart at sudden sounds", "Overheats easily, struggles to breathe on hard exercise, or has joint problems", "Strong urge to chase with no recall, if you want to hike off-leash", "Reacts hard to other dogs he passes on a trail"]
   },

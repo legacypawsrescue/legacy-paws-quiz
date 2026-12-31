@@ -29,6 +29,18 @@ const FRONT_DOOR_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfEaYFqkYR8KvVb
 const QUIZ_HOME = 'https://legacypawsrescue.github.io/legacy-paws-quiz/';
 const BOOK_30 = 'https://calendar.app.google/CbetXQE4Y1bnicEo7';
 
+/* ---------- WAITING LIST ----------
+   The web app link for the waiting list script (waitlist/Code.gs). While
+   it's blank, anybody who signs up lands in the Wix quiz leads, tagged
+   waiting-list, and somebody has to email them by hand. See ROADS.md. */
+const WAITLIST_API = '';
+function lpWaitlist(body){
+  if(!WAITLIST_API) return Promise.reject(new Error('not set up yet'));
+  return fetch(WAITLIST_API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .then(r=>{ if(!r.ok) throw new Error('bad response'); return r.json(); })
+    .then(r=>{ if(!r || !r.ok) throw new Error((r&&r.error)||'not saved'); return r; });
+}
+
 function lpApi(body){
   // text/plain keeps the browser from asking Google for permission first.
   return fetch(PARTNER_API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) })

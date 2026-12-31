@@ -1,0 +1,44 @@
+/* Legacy Paws Brand Guidelines V.1 colors and fonts, loaded after style.css.
+   Used by match.html, list.html and print.html. */
+@import url('https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Playpen+Sans:wght@500;700;800&family=Send+Flowers&display=swap');
+:root{ --navy:#4D1311; --teal:#E06B31; --coral:#4D1311; --amber:#E06B31; --good:#4D1311;
+  --cream:#FFF2ED; --ink:#1E0E0E; --muted:#6B4A42; --line:#F1D2C3; --bg:#FFF2ED; }
+body{font-family:Arimo,Arial,sans-serif;}
+h1,h2,h3,h4,.btn,.opt strong{font-family:'Playpen Sans','Trebuchet MS',sans-serif;}
+.brand{margin-bottom:16px;border-radius:16px;overflow:hidden;background:#4D1311;color:#FFF2ED;}
+.brand .scene{display:block;width:100%;height:auto;}
+.brand .words{padding:8px 18px 18px;}
+.brand h1{color:#FFF2ED;font-size:30px;font-weight:800;margin:0;}
+.brand p{color:#FBBDA1;font-size:15px;}
+.brand .partner-banner{color:#FFF2ED;}
+h2{font-size:24px;line-height:1.25;font-weight:800;}
+h3{font-size:19px;font-weight:700;} .capture h3{line-height:1.3;}
+p.lead{font-size:16px;}
+.opt strong{font-weight:700;} .opt:hover{background:#FFF8F5;}
+.opt:focus-visible,.btn:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E06B31;outline-offset:2px;}
+.btn,.btn.navy{background:#4D1311;color:#FFF2ED;font-weight:700;font-size:16px;}
+.btn:hover,.btn.navy:hover{background:#1E0E0E;}
+.btn.second{background:#fff;color:#4D1311;border:2px solid #4D1311;}
+.btn.second:hover{background:#FFF2ED;}
+.btn.ghost,.btn.ghost:hover{background:none;color:#6B4A42;font-family:Arimo,Arial,sans-serif;}
+.match{background:#fff;border-left:5px solid #E06B31;} .match p{font-size:15px;}
+.match .why{font-size:14px;color:#4D1311;}
+.rescue-tag{background:#FFF2ED;color:#4D1311;font-size:12px;}
+.capture,.capture.cheat{background:#FFF8F5;border-color:#F1D2C3;}
+.capture p{font-size:15px;} .capture.main{border:2px solid #E06B31;}
+.capture .ok{color:#4D1311;font-size:17px;}
+.privacy{font-size:13px;text-align:left;line-height:1.5;} .capture .privacy{margin-top:10px;}
+.crosslink{font-size:14px;} .crosslink a,.card a:not(.btn){color:#4D1311;font-weight:700;text-decoration:underline;}
+.step-txt,.gap li{font-size:14px;}
+.gap{background:#fff;} .gap.ok{background:#fff;} .gap .clash,.gap.ok .clash{color:#4D1311;}
+.backfire{background:#FFF2ED;}
+/* the ending */
+.mycolor{display:flex;gap:14px;align-items:center;border-radius:14px;padding:14px 16px;margin:0 0 14px;}
+.mycolor .big{font-family:'Playpen Sans','Trebuchet MS',sans-serif;font-size:24px;font-weight:800;line-height:1.15;}
+.mycolor .small{font-size:14px;}
+details.more{border-top:1px solid #F1D2C3;margin-top:18px;padding-top:14px;}
+details.more summary{cursor:pointer;font-family:'Playpen Sans','Trebuchet MS',sans-serif;font-weight:700;font-size:16px;color:#4D1311;}
+details.more>*:not(summary){margin-top:12px;}
+.whynot{list-style:none;} .whynot li{font-size:15px;margin-bottom:10px;}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}
+.house{list-style:none;margin:0 0 18px;} .house li{padding:9px 0;border-bottom:1px solid #F1D2C3;font-size:16px;}

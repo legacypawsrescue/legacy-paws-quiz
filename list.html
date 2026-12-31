@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>My dog came home | Legacy Paws</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="brand.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><div id="scene"></div><div class="words"><h1>We're still here</h1><p>Your dog doesn't have to come from us for us to stay beside you.</p></div></div>
+  <div class="card" id="app"></div>
+  <div class="crosslink">Still looking for your dog? <a href="match.html">Take the Fit Check</a><br>Something hard with the dog you have? <a href="help.html">Get help with your dog</a></div>
+</div>
+<script src="archetypes.js"></script>
+<script src="shared.js"></script>
+<script src="scene.js"></script>
+<script>
+/* list.html            "my dog came home", from the printed sheet or the quiz
+   list.html#me=CODE    from the button in a waiting list email: found a dog,
+                        change my answers, or take me off */
+document.getElementById('scene').innerHTML=lpScene();
+const app=document.getElementById('app'), go=makeGo(app);
+const ME=(/^#me=([a-z0-9]{20,80})$/i.exec(location.hash)||[])[1]||null;
+const today=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const okEmail=/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/;
+
+function menu(){ go(()=>{
+  const b=el(`<div><h2>What's going on?</h2>
+    <button class="opt" data-x="home"><strong>We found our dog somewhere else</strong><span>Good!! Tell us, and we'll check in on you.</span></button>
+    <button class="opt" data-x="change"><strong>Something changed at our house</strong><span>Take the Fit Check again with the same email and we'll fix it.</span></button>
+    <button class="opt" data-x="off"><strong>Take me off the list</strong><span>We'll delete what we have.</span></button></div>`);
+  b.querySelector('[data-x=home]').onclick=()=>homeForm(true);
+  b.querySelector('[data-x=change]').onclick=()=>{ location.href='match.html?intent=adopt'; };
+  b.querySelector('[data-x=off]').onclick=off;
+  app.appendChild(b); }); }
+
+function off(){ go(()=>{
+  const b=el(`<div><h2>Take you off the list?</h2><p class="lead">We'll delete your email and your answers. You can always come back.</p>
+    <div class="capture" style="padding:0;border:0;background:none;margin:0;"><div class="err" role="alert"></div></div>
+    <button class="btn full" id="yes">Yes, take me off</button><button class="btn ghost restart" id="no">Never mind</button></div>`);
+  b.querySelector('#no').onclick=menu;
+  b.querySelector('#yes').onclick=e=>{ const t=e.target, err=b.querySelector('.err'); t.disabled=true; t.textContent='One second...';
+    lpWaitlist({ action:'leave', me:ME }).then(()=>go(()=>app.appendChild(el('<div role="status"><h2>Done. You\'re off the list.</h2><p class="lead" style="margin:0;">Go love on your dog, or the next one you meet.</p></div>'))))
+      .catch(()=>{ t.disabled=false; t.textContent='Try again'; err.innerHTML='That didn\'t go through. Try once more, or email info@legacypawsrescue.org and we\'ll do it.'; err.style.display='block'; }); };
+  app.appendChild(b); }); }
+
+function homeForm(known){ go(()=>{
+  const b=el(`<div class="capture" style="margin:0;padding:0;border:0;background:none;"><h2>Your dog came home!!</h2>
+    <p>Tell us and we'll check in at three days, three weeks and three months. Those are the spots where a lot of people get scared and think they messed up.</p>
+    <div class="err" role="alert"></div>
+    ${known?'':`<input id="h-email" type="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" maxlength="120">
+    <input id="h-name" type="text" placeholder="Your first name (optional)" aria-label="Your first name, optional" autocomplete="given-name" maxlength="40">`}
+    <input id="h-dog" type="text" placeholder="Your dog's name (optional)" aria-label="Your dog's name, optional" maxlength="40" autocomplete="off">
+    <label for="h-day" style="display:block;font-size:15px;margin-bottom:4px;">What day did your dog come home?</label>
+    <input id="h-day" type="date" value="${today()}">
+    <div class="trap" aria-hidden="true"><input id="h-site" type="text" tabindex="-1" autocomplete="off"></div>
+    <button class="btn full" id="h-send">Stay beside us</button>
+    <div class="privacy">We only use this to check in on you guys. We never sell it. Want off? Use the link in our emails, or write info@legacypawsrescue.org.</div></div>`);
+  const $=q=>b.querySelector(q), val=q=>$(q)?$(q).value.trim():'', err=$('.err');
+  $('#h-send').onclick=()=>{
+    const email=val('#h-email'), day=val('#h-day'), t=$('#h-send');
+    const bad=m=>{ err.textContent=m; err.style.display='block'; };
+    if(!known && !okEmail.test(email)) return bad('That email doesn\'t look right. Try it again?');
+    if(!/^\d{4}-\d\d-\d\d$/.test(day)) return bad('What day did your dog come home?');
+    err.style.display='none'; t.disabled=true; t.textContent='Saving...';
+    const row={ action:'home', me:ME||'', email, name:val('#h-name'), dog:val('#h-dog'), day, trap:val('#h-site') };
+    const wix=e=>known?Promise.reject(e):lpSend({ email, name:row.name, path:'match', tags:['stay-beside'], resultLabel:'ADOPTED SOMEWHERE ELSE, WANTS US TO CHECK IN | Dog: '+(row.dog||'no name given')+' | Came home: '+day, details:'' });
+    lpWaitlist(row).catch(wix).then(()=>go(()=>app.appendChild(el(`<div role="status"><h2>Got it. We're with you.</h2><p class="lead" style="margin:0;">Keep it boring for the first few days. Same bed, same walk, no visitors yet. If something feels off, email info@legacypawsrescue.org. Don't wait for us to check in.</p></div>`))))
+      .catch(()=>{ t.disabled=false; t.textContent='Try again'; bad('That didn\'t save. Try it one more time?'); });
+  };
+  app.appendChild(b); }); }
+
+ME ? menu() : homeForm(false);
+</script>
+</body></html>

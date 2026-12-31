@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Go find your dog | Legacy Paws</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Playpen+Sans:wght@500;700;800&family=Send+Flowers&display=swap');
+@page{size:letter;margin:0;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+body{font:15.5px/1.42 Arimo,Arial,sans-serif;color:#1E0E0E;background:#F1D2C3;}
+h1,h2,.h{font-family:'Playpen Sans','Trebuchet MS',sans-serif;color:#4D1311;}
+.bar{max-width:816px;margin:0 auto;padding:14px;text-align:center;}
+.bar button{background:#4D1311;color:#FFF2ED;border:0;border-radius:99px;padding:13px 30px;font:700 16px 'Playpen Sans',sans-serif;cursor:pointer;}
+.bar p{margin-top:8px;font-size:14px;}
+.page{width:816px;height:1050px;max-width:100%;margin:0 auto 18px;background:#fff;position:relative;overflow:hidden;}
+.scene{display:block;width:100%;height:112px;}
+.in{padding:16px 46px 0;}
+h1{font-size:32px;line-height:1.1;font-weight:800;}
+h2{font-size:18px;font-weight:700;margin:15px 0 5px;}
+.color{display:flex;gap:16px;align-items:center;border-radius:14px;padding:11px 18px;margin:11px 0 9px;}
+.color .h{color:inherit;font-size:24px;font-weight:800;line-height:1.15;}
+ul{list-style:none;} li{position:relative;padding-left:27px;margin-bottom:5px;}
+li:before{content:'';position:absolute;left:0;top:2px;width:14px;height:14px;border:2px solid #4D1311;border-radius:4px;}
+ul.no li:before{border:0;width:auto;height:auto;content:'\00d7';font:800 22px/14px Arimo,sans-serif;color:#E06B31;}
+.must{background:#FFF2ED;border-radius:12px;padding:10px 16px;margin-top:10px;}
+.lines div{border-bottom:1.5px solid #FBBDA1;height:29px;font-size:12px;color:#6B4A42;display:flex;align-items:flex-end;}
+.lines span{flex:1;padding-bottom:3px;}
+.two{display:flex;gap:22px;margin-top:16px;align-items:stretch;}
+.card{width:336px;height:192px;flex:none;border:2px dashed #4D1311;border-radius:12px;overflow:hidden;font-size:11.5px;line-height:1.35;}
+.card .top{padding:8px 14px;display:flex;gap:9px;align-items:center;} .card .top .h{font-size:15px;font-weight:800;color:inherit;line-height:1.15;}
+.card .b{padding:8px 14px;} .card b{color:#4D1311;}
+.qr{flex:1;display:flex;gap:14px;align-items:center;background:#FFF2ED;border-radius:12px;padding:12px 16px;}
+.qr img{width:116px;height:116px;flex:none;}
+.foot{position:absolute;bottom:0;left:0;right:0;background:#4D1311;color:#FFF2ED;font-size:13px;padding:10px 46px;}
+@media print{body{background:#fff}.bar{display:none}.page{margin:0;width:8.5in;height:10.95in;page-break-after:always}.page:last-of-type{page-break-after:auto}}
+@media (max-width:760px){.page{height:auto;padding-bottom:56px}.in{padding:16px 20px 0}.two{flex-direction:column}.card{width:100%;height:auto}.foot{padding:10px 20px}}
+</style></head>
+<body>
+<div class="bar"><button id="go" type="button">Print my sheet</button><p>Two pages, front and back. No printer? Keep it open on your phone.</p></div>
+<div id="sheet"></div>
+<script src="archetypes.js"></script>
+<script src="shared.js"></script>
+<script src="roads.js"></script>
+<script src="scene.js"></script>
+<script>
+/* The sheet to take to a shelter. Everything on it comes from the quiz codes
+   after the # in the link. No name, no email, nothing sent anywhere. */
+(function(){
+  const got=lpReadSheetLink(location.hash), k=got.top, a=got.answers, box=document.getElementById('sheet');
+  if(!k){ document.querySelector('.bar').innerHTML='<p>We need to know your color first. <a href="match.html">Take the Fit Check</a></p>'; return; }
+  const A=ARCHETYPES[k], c=RAINBOW[k], B=ARCHETYPES[got.second], c2=RAINBOW[got.second];
+  const li=x=>'<li>'+esc(x)+'</li>', ask=A.lookFor.filter(x=>/^Ask: /.test(x)).map(x=>x.replace(/^Ask: ?/,'')).map(x=>x[0].toUpperCase()+x.slice(1));
+  const signs=A.lookFor.filter(x=>!/^Ask: /.test(x)), must=lpMustBeOkWith(a);
+  const reds=[...new Set(lifeRedFlags(a).concat(A.redFlags))].slice(0,6);
+  const mustText=must.length ? must.length<2 ? must[0] : must.slice(0,-1).join(', ')+' and '+must[must.length-1] : '';
+  box.innerHTML=`<div class="page">${lpScene()}<div class="in">
+    <h1>Go find your dog.</h1>
+    <div class="color" style="background:${c.hex};color:${c.text}">${rainbowSymbol(k,42)}<div>You came up ${c.color}. Look for<div class="h">${A.name}</div></div></div>
+    <p>${A.scene}${B?` Your close second is ${B.name} (${c2.color}).`:''} The shelter won't know our colors, so go by how the dog acts, not how the dog looks.</p>
+    ${mustText?`<div class="must"><b>Your dog has to be okay with:</b> ${esc(mustText)}. Ask if they've seen it, or if they're guessing.</div>`:''}
+    <h2>Signs you found the right dog</h2><ul>${signs.map(li).join('')}</ul>
+    <h2>Signs to keep looking</h2><p style="margin-bottom:6px;">None of these make a bad dog. They just need a different house than yours.</p><ul class="no">${reds.map(li).join('')}</ul>
+  </div><div class="foot">Legacy Paws Rescue, Catawba, NC. legacypawsrescue.org</div></div>
+  <div class="page"><div class="in" style="padding-top:36px">
+    <h1>Ask before you fall in love.</h1>
+    <h2>About the dog</h2><ul>${ask.concat(["Has this dog ever bitten or snapped at anybody? What was going on?","What happens when somebody gets near the food bowl, a toy, or the bed?","What's the dog like when nobody's home?","What does the vet say, and what's still not done?","Can we meet somewhere other than the kennel? Stress hides who a dog really is."]).map(li).join('')}</ul>
+    <h2>About the rescue or shelter</h2><ul>${["If it doesn't work out, will you take the dog back?","Can we do a trial first?","Who do I call at 9 at night when something goes wrong?"].map(li).join('')}</ul>
+    <h2>Walk away if</h2><ul class="no">${["They say \"he'll be fine\" but can't tell you how he does with kids, cats or other dogs","They want you to decide today","There's no plan for the dog if it doesn't work out"].map(li).join('')}</ul>
+    <h2>Dogs I met</h2><div class="lines">${'<div><span>Name</span><span>Where</span><span>What I noticed</span></div>'.repeat(3)}</div>
+    <div class="two"><div class="card"><div class="top" style="background:${c.hex};color:${c.text}">${rainbowSymbol(k,24)}<div class="h">${A.name}</div></div>
+      <div class="b">${mustText?`<b>Has to be okay with:</b> ${esc(mustText)}.<br>`:''}<b>Look for:</b> ${esc(signs[0])}.<br><b>Ask:</b> Any bites? How's he with food and toys? Home alone? Will you take him back?</div></div>
+      <div class="qr"><img src="img/qr-came-home.svg" alt="Code that opens the my dog came home page"><div><span class="h" style="font-weight:700;font-size:17px;">Found your dog?</span><br>Even if it wasn't through us, we'll stay beside you. Scan this when your dog comes home.</div></div></div>
+    <p style="font-size:12px;margin-top:6px;color:#6B4A42;">Cut that one out for your wallet.</p>
+  </div><div class="foot">Not sure about a dog? Email info@legacypawsrescue.org and tell us what you saw.</div></div>`;
+  document.getElementById('go').onclick=()=>window.print();
+})();
+</script>
+</body></html>
