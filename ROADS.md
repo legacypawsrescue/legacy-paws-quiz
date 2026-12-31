@@ -22,6 +22,9 @@ If the list can't be reached, sign-ups land in the Wix quiz leads tagged `waitin
 
 If you change `waitlist/Code.gs`, it has to be pasted into the Google script and deployed again. Pushing it here doesn't do that.
 
+## When you change a .js or .css file
+Change the `?v=1231` after its name in the html pages too, or people who were just here keep getting the old one for a while.
+
 ## Putting the old one back
 The version from before the roads is on the `before-roads` branch.
 

@@ -2,14 +2,17 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Fit Check | Legacy Paws</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1231">
+<link rel="stylesheet" href="brand.css?v=1231">
 </head>
 <body>
 <div class="wrap">
   <div class="brand">
-    <div class="paw">🐾</div>
-    <h1>The Fit Check</h1>
-    <p>Honest matching. Real dogs. The right fit, not just the cutest one.</p>
+    <div id="scene"></div>
+    <div class="words">
+      <h1>The Fit Check</h1>
+      <p>Honest matching. Real dogs. The right fit, not just the cutest one.</p>
+    </div>
   </div>
   <div class="card">
     <h2>What brings you here today?</h2>
@@ -23,8 +26,10 @@
   </div>
   <div id="subscribe"></div>
 </div>
-<script src="shared.js"></script>
+<script src="shared.js?v=1231"></script>
+<script src="scene.js?v=1231"></script>
 <script>
+  document.getElementById('scene').innerHTML = lpScene();
   subscribeBlock(document.getElementById('subscribe'), 'front-door');
   // Carry ?rescue=... through to whichever tool they pick.
   const r = new URLSearchParams(location.search).get('rescue');
